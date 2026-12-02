@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE8C4"/>
+      <stop offset="100%" stop-color="#FFF4DE"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="36" fill="url(#g)"/>
+  <circle cx="300" cy="275" r="185" fill="#FFCED8" fill-opacity="0.35"/>
+  <path d="M135 280 C150 155, 450 155, 465 280 C425 258, 385 258, 355 280 C320 258, 280 258, 245 280 C215 258, 175 258, 135 280 Z" fill="#3B232B"/>
+  <path d="M300 135 L300 155" stroke="#3B232B" stroke-width="10" stroke-linecap="round"/>
+  <path d="M300 268 L300 415 C300 448, 255 448, 255 418" fill="none" stroke="#3B232B" stroke-width="12" stroke-linecap="round"/>
+  <rect x="175" y="470" width="250" height="44" rx="22" fill="#FFFDF8" stroke="#EFA8B8" stroke-width="2"/>
+  <text x="300" y="498" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#3B232B">KASA-001</text>
+  <text x="300" y="546" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="500" fill="#6E4F58">Gap 3 Tu Dong</text>
+</svg>

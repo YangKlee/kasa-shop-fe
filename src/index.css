@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sakura: #FFCED8;
+  --color-blush: #FFDDDD;
+  --color-cream: #FFF4DE;
+  --color-peach: #FFE8C4;
+  --color-kasa-ink: #3B232B;
+  --color-kasa-muted: #6E4F58;
+  --color-kasa-surface: #FFFDF8;
+  --color-kasa-rose: #B84A69;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+}
+
+@layer base {
+  body {
+    background-color: #FFF4DE;
+    color: #3B232B;
+    font-family: var(--font-sans);
+  }
+}
+
+.kasa-card {
+  background-color: #FFFDF8;
+  border: 1px solid #F3D4DA;
+  border-radius: 1rem;
+  box-shadow: 0 4px 16px -4px rgba(184, 74, 105, 0.08);
+}
+
+.kasa-btn-primary {
+  background-color: #FFCED8;
+  color: #3B232B;
+  border: 1px solid #EFA8B8;
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.kasa-btn-primary:hover:not(:disabled) {
+  background-color: #FFBBC9;
+}
+
+.kasa-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kasa-btn-secondary {
+  background-color: #FFE8C4;
+  color: #3B232B;
+  border: 1px solid #F0CFA0;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.kasa-btn-secondary:hover:not(:disabled) {
+  background-color: #FDE0B0;
+}
