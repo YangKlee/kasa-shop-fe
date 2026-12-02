@@ -1,3 +1,7 @@
+export type UserRole = 'ADMIN' | 'CUSTOMER';
+
+export type UserStatus = 'ACTIVE' | 'LOCKED';
+
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE';
 
 export type OrderStatus =
@@ -15,22 +19,22 @@ export type PaymentStatus =
   | 'PAID'
   | 'REFUNDED';
 
-export interface User {
+export interface PublicUser {
   id: string;
   email: string;
-  passwordHash: string;
   fullName: string;
   phone: string;
   defaultAddress: string | null;
+  role: UserRole;
+  status: UserStatus;
   createdAt: string;
   updatedAt: string;
 }
 
-export type PublicUser = Omit<User, 'passwordHash'>;
-
-export interface Session {
-  userId: string;
-  loggedInAt: string;
+export interface AdminUser extends PublicUser {
+  _count?: {
+    orders: number;
+  };
 }
 
 export interface Category {
@@ -40,10 +44,18 @@ export interface Category {
   slug: string;
   description: string;
   status: CatalogStatus;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CategoryWithCount extends Category {
   activeProductCount: number;
+}
+
+export interface AdminCategory extends Category {
+  _count?: {
+    products: number;
+  };
 }
 
 export interface ProductImage {
@@ -69,6 +81,7 @@ export interface Product {
   weightGrams: number;
   status: CatalogStatus;
   createdAt: string;
+  updatedAt?: string;
   images: ProductImage[];
 }
 
@@ -78,6 +91,10 @@ export interface ProductWithCategory extends Product {
     code: string;
     name: string;
     slug: string;
+    status?: CatalogStatus;
+  };
+  _count?: {
+    orderItems: number;
   };
 }
 
@@ -88,10 +105,20 @@ export interface Pagination {
   totalPages: number;
 }
 
-export interface StoredCartItem {
-  productId: string;
-  quantity: number;
-  addedAt: string;
+export interface CartProductSummary {
+  id: string;
+  skuCode: string;
+  name: string;
+  slug: string;
+  price: number;
+  stock: number;
+  status: CatalogStatus;
+  thumbnailUrl: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
 }
 
 export interface CartItemView {
@@ -101,21 +128,7 @@ export interface CartItemView {
   isAvailable: boolean;
   exceedsStock: boolean;
   issueMessage: string | null;
-  product: {
-    id: string;
-    skuCode: string;
-    name: string;
-    slug: string;
-    price: number;
-    stock: number;
-    status: CatalogStatus;
-    thumbnailUrl: string;
-    category: {
-      id: string;
-      name: string;
-      slug: string;
-    };
-  };
+  product: CartProductSummary;
 }
 
 export interface CartView {
@@ -147,6 +160,14 @@ export interface Payment {
   paidAt: string | null;
 }
 
+export interface BankTransferInfo {
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  transferContent: string;
+  amount: number;
+}
+
 export interface Order {
   id: string;
   orderCode: string;
@@ -165,14 +186,16 @@ export interface Order {
   updatedAt: string;
   items: OrderItem[];
   payment: Payment;
+  bankTransferInfo: BankTransferInfo | null;
 }
 
-export interface BankTransferInfo {
-  bankName: string;
-  accountNumber: string;
-  accountHolder: string;
-  transferContent: string;
-  amount: number;
+export interface AdminOrder extends Order {
+  user?: {
+    id: string;
+    email: string;
+    fullName: string;
+    phone: string;
+  };
 }
 
 export interface CheckoutPreview {
@@ -194,14 +217,4 @@ export interface CheckoutPreview {
     recipientPhone: string;
     shippingAddress: string;
   };
-}
-
-export class ServiceError extends Error {
-  public readonly field?: string;
-
-  constructor(message: string, field?: string) {
-    super(message);
-    this.name = 'ServiceError';
-    this.field = field;
-  }
 }

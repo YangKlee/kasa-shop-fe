@@ -5,6 +5,29 @@ import type {
   ProductImage,
 } from '../types';
 
+export const API_BASE =
+  import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api/v1';
+
+export const API_ORIGIN = API_BASE.replace(/\/api\/v1\/?$/, '');
+
+export function resolveMediaUrl(url?: string | null): string {
+  if (!url || !url.trim()) {
+    return '/images/products/fallback.svg';
+  }
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/uploads/')) {
+    return `${API_ORIGIN}${trimmed}`;
+  }
+  return trimmed;
+}
+
 export function formatVND(amount: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`;
 }
@@ -19,8 +42,9 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 export function getProductThumbnail(images?: ProductImage[]): string {
   if (!images || images.length === 0) return '/images/products/fallback.svg';
-  const thumb = images.find((img) => img.isThumbnail);
-  return thumb?.imageUrl ?? images[0].imageUrl;
+  const sorted = [...images].sort((a, b) => a.sortOrder - b.sortOrder);
+  const thumb = sorted.find((img) => img.isThumbnail);
+  return resolveMediaUrl(thumb?.imageUrl ?? sorted[0].imageUrl);
 }
 
 export const ORDER_STATUS_META: Record<
