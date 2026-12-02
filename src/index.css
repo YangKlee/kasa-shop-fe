@@ -5,8 +5,8 @@
   --color-blush: #FFDDDD;
   --color-cream: #FFF4DE;
   --color-peach: #FFE8C4;
-  --color-kasa-ink: #3B232B;
-  --color-kasa-muted: #6E4F58;
+  --color-kasa-ink: #2D1E24;
+  --color-kasa-muted: #5C4750;
   --color-kasa-surface: #FFFDF8;
   --color-kasa-rose: #B84A69;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
@@ -16,7 +16,7 @@
 @layer base {
   body {
     background-color: #FFF4DE;
-    color: #3B232B;
+    color: #2D1E24;
     font-family: var(--font-sans);
   }
 }
@@ -30,7 +30,7 @@
 
 .kasa-btn-primary {
   background-color: #FFCED8;
-  color: #3B232B;
+  color: #2D1E24;
   border: 1px solid #EFA8B8;
   font-weight: 600;
   transition: background-color 150ms ease, transform 150ms ease;
@@ -47,7 +47,7 @@
 
 .kasa-btn-secondary {
   background-color: #FFE8C4;
-  color: #3B232B;
+  color: #2D1E24;
   border: 1px solid #F0CFA0;
   font-weight: 600;
   transition: background-color 150ms ease;

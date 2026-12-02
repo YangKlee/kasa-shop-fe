@@ -1,5 +1,8 @@
 node_modules/
 dist/
+coverage/
+tsconfig.tsbuildinfo
 .env
+*.local
 *.log
 .DS_Store
