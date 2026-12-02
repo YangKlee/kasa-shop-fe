@@ -21,6 +21,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { AdminGoodsPage } from './pages/admin/AdminGoodsPage';
 
 function CustomerRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -37,6 +38,30 @@ function CustomerRoute({ children }: { children: React.ReactNode }) {
   if (!user) {
     const redirect = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?redirect=${redirect}`} replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-[#5C4750]">
+        Đang tải...
+      </div>
+    );
+  }
+
+  if (!user) {
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+  }
+
+  if (user.role !== 'ADMIN') {
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
@@ -88,6 +113,19 @@ export function App() {
                     <CustomerRoute>
                       <OrdersPage />
                     </CustomerRoute>
+                  }
+                />
+
+                <Route
+                  path="/admin"
+                  element={<Navigate to="/admin/goods" replace />}
+                />
+                <Route
+                  path="/admin/goods"
+                  element={
+                    <AdminRoute>
+                      <AdminGoodsPage />
+                    </AdminRoute>
                   }
                 />
 
