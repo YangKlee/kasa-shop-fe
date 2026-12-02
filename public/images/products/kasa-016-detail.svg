@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <rect width="600" height="600" rx="36" fill="#FFF4DE"/>
+  <rect x="44" y="44" width="512" height="512" rx="28" fill="#FFFDF8" stroke="#F3D4DA" stroke-width="3"/>
+  <circle cx="300" cy="255" r="145" fill="#F5F7FA" fill-opacity="0.9" stroke="#2D1E24" stroke-width="6"/>
+  <line x1="300" y1="110" x2="300" y2="400" stroke="#FFFDF8" stroke-width="4" opacity="0.8"/>
+  <line x1="155" y1="255" x2="445" y2="255" stroke="#FFFDF8" stroke-width="4" opacity="0.8"/>
+  <line x1="197" y1="152" x2="403" y2="358" stroke="#FFFDF8" stroke-width="4" opacity="0.8"/>
+  <line x1="403" y1="152" x2="197" y2="358" stroke="#FFFDF8" stroke-width="4" opacity="0.8"/>
+  <circle cx="300" cy="255" r="20" fill="#FFE8C4" stroke="#2D1E24" stroke-width="4"/>
+  <rect x="130" y="435" width="340" height="44" rx="22" fill="#FFDDDD" stroke="#EFA8B8" stroke-width="2"/>
+  <text x="300" y="463" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#2D1E24">KASA-016 • Chi tiết tán &amp; khung nan</text>
+  <text x="300" y="512" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="500" fill="#5C4750">Mở 92cm • Dài 84cm • 410g</text>
+</svg>

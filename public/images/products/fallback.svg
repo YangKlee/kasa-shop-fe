@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <rect width="600" height="600" rx="36" fill="#FFF4DE"/>
+  <circle cx="300" cy="270" r="175" fill="#FFDDDD"/>
+  <path d="M145 275 C160 155, 440 155, 455 275 C418 255, 382 255, 352 275 C320 255, 280 255, 248 275 C218 255, 182 255, 145 275 Z" fill="#B84A69"/>
+  <path d="M300 265 L300 405 C300 438, 255 438, 255 408" fill="none" stroke="#2D1E24" stroke-width="12" stroke-linecap="round"/>
+  <text x="300" y="510" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#2D1E24">Kasa Shop</text>
+</svg>

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "user-demo-1",
+    "email": "customer@kasashop.vn",
+    "passwordHash": "sha256:6ebe5b39deb5192511fe5057c17c8d3cda1de2c4f185910768831218b51e823d",
+    "fullName": "Nguyễn Minh Anh",
+    "phone": "0912345678",
+    "defaultAddress": "128 Nguyễn Trãi, Phường Thượng Đình, Quận Thanh Xuân, Hà Nội",
+    "createdAt": "2026-11-01T08:00:00.000Z",
+    "updatedAt": "2026-11-01T08:00:00.000Z"
+  }
+]
