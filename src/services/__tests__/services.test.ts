@@ -1,352 +1,227 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import * as authService from '../authService';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CartView, ProductWithCategory } from '../../types';
+import {
+  API_ORIGIN,
+  formatVND,
+  getProductThumbnail,
+  resolveMediaUrl,
+} from '../../utils/format';
+import {
+  ApiError,
+  apiRequest,
+  clearStoredTokens,
+  getStoredTokens,
+  setStoredTokens,
+} from '../api';
 import * as cartService from '../cartService';
-import * as catalogService from '../catalogService';
-import * as orderService from '../orderService';
-import * as storage from '../storage';
-import type { Category, Order, Product } from '../../types';
+import { calculateTotals } from '../orderService';
 
-describe('Kasa Shop Frontend Services (localStorage)', () => {
+function makeMockProduct(
+  overrides: Partial<ProductWithCategory> = {},
+): ProductWithCategory {
+  return {
+    id: 'prod-1',
+    categoryId: 'cat-1',
+    skuCode: 'KS-TEST-01',
+    name: 'Ô Gấp Gọn Thử Nghiệm',
+    slug: 'o-gap-gon-thu-nghiem',
+    price: 250_000,
+    stock: 4,
+    description: 'Ô thử nghiệm',
+    color: 'Hồng phấn',
+    canopyMaterial: 'Pongee 210T',
+    frameMaterial: 'Nhôm',
+    dimensions: '98cm',
+    weightGrams: 300,
+    status: 'ACTIVE',
+    createdAt: new Date().toISOString(),
+    images: [
+      {
+        id: 'img-1',
+        imageUrl: '/uploads/products/test-umbrella.png',
+        isThumbnail: true,
+        sortOrder: 0,
+      },
+    ],
+    category: {
+      id: 'cat-1',
+      code: 'CAT-01',
+      name: 'Ô gấp gọn',
+      slug: 'o-gap-gon',
+      status: 'ACTIVE',
+    },
+    ...overrides,
+  };
+}
+
+describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    storage.ensureSeeded();
+    clearStoredTokens();
+    vi.restoreAllMocks();
   });
 
-  describe('1. Storage Auto-Seeding, Corruption Recovery & Reset Demo Data', () => {
-    it('hydrates 4 categories, 16 products, 1 demo user, and 3 demo orders on first load', () => {
-      const cats = storage.readCollection<Category[]>(
-        storage.STORAGE_KEYS.categories,
-        [],
-      );
-      const prods = storage.readCollection<Product[]>(
-        storage.STORAGE_KEYS.products,
-        [],
-      );
-      const orders = storage.readCollection<Order[]>(
-        storage.STORAGE_KEYS.orders,
-        [],
-      );
+  it('contains zero static mock JSON seed files in src/data', () => {
+    const seedFiles = import.meta.glob('/src/data/*.json');
+    expect(Object.keys(seedFiles)).toHaveLength(0);
+  });
 
-      expect(cats).toHaveLength(4);
-      expect(prods).toHaveLength(16);
-      expect(orders).toHaveLength(3);
-      expect(
-        window.localStorage.getItem(storage.STORAGE_KEYS.schemaVersion),
-      ).toBe(storage.SCHEMA_VERSION);
+  it('formats VND currency and resolves uploaded, external, and fallback media URLs', () => {
+    expect(formatVND(350_000)).toBe('350.000 ₫');
+    expect(resolveMediaUrl('')).toBe('/images/products/fallback.svg');
+    expect(resolveMediaUrl(null)).toBe('/images/products/fallback.svg');
+    expect(resolveMediaUrl('/uploads/products/abc.jpg')).toBe(
+      `${API_ORIGIN}/uploads/products/abc.jpg`,
+    );
+    expect(resolveMediaUrl('https://cdn.example.com/p.png')).toBe(
+      'https://cdn.example.com/p.png',
+    );
+
+    const thumb = getProductThumbnail([
+      {
+        id: 'i2',
+        imageUrl: 'https://cdn.example.com/detail.png',
+        isThumbnail: false,
+        sortOrder: 1,
+      },
+      {
+        id: 'i1',
+        imageUrl: '/uploads/products/main.webp',
+        isThumbnail: true,
+        sortOrder: 2,
+      },
+    ]);
+    expect(thumb).toBe(`${API_ORIGIN}/uploads/products/main.webp`);
+  });
+
+  it('computes BR-001 shipping fees correctly (30k under 500k, freeship >= 500k)', () => {
+    expect(calculateTotals(0)).toEqual({
+      subtotalAmount: 0,
+      shippingFee: 0,
+      totalAmount: 0,
     });
-
-    it('recovers automatically from corrupted JSON and resets cleanly on resetDemoData()', () => {
-      window.localStorage.setItem(storage.STORAGE_KEYS.products, '{broken-json');
-      const recovered = catalogService.queryProducts({ limit: 20 });
-      expect(recovered.items).toHaveLength(16);
-
-      // Mutate stock, create new user, add cart item, then reset
-      const demoUser = authService.login('customer@kasashop.vn', 'Customer123!');
-      cartService.addItem(demoUser.id, 'prod-001', 2);
-      orderService.createOrder(demoUser.id, {
-        recipientName: 'Nguyễn Minh Anh',
-        recipientPhone: '0912345678',
-        shippingAddress: '128 Nguyễn Trãi, Hà Nội',
-        paymentMethod: 'COD',
-      });
-
-      const afterOrderProd = catalogService.getProductBySlug(
-        'o-gap-3-tu-dong-kasa-compact',
-      ).product;
-      expect(afterOrderProd.stock).toBe(33);
-
-      storage.resetDemoData();
-
-      expect(authService.getCurrentUser()).toBeNull();
-      const restoredProd = catalogService.getProductBySlug(
-        'o-gap-3-tu-dong-kasa-compact',
-      ).product;
-      expect(restoredProd.stock).toBe(35);
-      expect(
-        storage.readCollection<Order[]>(storage.STORAGE_KEYS.orders, []),
-      ).toHaveLength(3);
+    expect(calculateTotals(250_000)).toEqual({
+      subtotalAmount: 250_000,
+      shippingFee: 30_000,
+      totalAmount: 280_000,
+    });
+    expect(calculateTotals(500_000)).toEqual({
+      subtotalAmount: 500_000,
+      shippingFee: 0,
+      totalAmount: 500_000,
     });
   });
 
-  describe('2. Catalog Service (Search, Filter, Sort, Pagination & 1-SKU Detail)', () => {
-    it('lists 4 active categories and filters/sorts/paginates 16 products accurately', () => {
-      const categories = catalogService.getActiveCategories();
-      expect(categories).toHaveLength(4);
-      expect(categories.every((c) => c.activeProductCount === 4)).toBe(true);
+  it('manages Guest cart in localStorage with stock validation and merges into server cart after login', async () => {
+    const prod = makeMockProduct({ stock: 3, price: 200_000 });
 
-      const searchBySku = catalogService.queryProducts({ keyword: 'KASA-014' });
-      expect(searchBySku.items).toHaveLength(1);
-      expect(searchBySku.items[0].name).toContain('Sakura');
+    const cart1 = await cartService.addItem(false, prod, 2);
+    expect(cart1.totalQuantity).toBe(2);
+    expect(cart1.subtotal).toBe(400_000);
+    expect(cart1.shippingFeePreview).toBe(30_000);
 
-      const sortedAsc = catalogService.queryProducts({
-        categorySlug: 'o-gap-gon',
-        sort: 'price_asc',
-      });
-      expect(sortedAsc.items.map((p) => p.price)).toEqual([
-        245000, 290000, 360000, 520000,
-      ]);
+    await expect(cartService.addItem(false, prod, 2)).rejects.toThrow(
+      /vượt quá tồn kho/,
+    );
 
-      const page2 = catalogService.queryProducts({ page: 2, limit: 12 });
-      expect(page2.items).toHaveLength(4);
-      expect(page2.pagination.totalPages).toBe(2);
+    const updated = await cartService.updateItemQuantity(false, prod.id, 3);
+    expect(updated.subtotal).toBe(600_000);
+    expect(updated.shippingFeePreview).toBe(0);
 
-      expect(() =>
-        catalogService.queryProducts({ minPrice: 500000, maxPrice: 200000 }),
-      ).toThrow(/Giá tối thiểu/);
+    const inactiveProd = makeMockProduct({
+      id: 'prod-2',
+      status: 'INACTIVE',
     });
+    await expect(cartService.addItem(false, inactiveProd, 1)).rejects.toThrow(
+      /ngừng kinh doanh/,
+    );
 
-    it('returns product detail with related products and hides inactive items', () => {
-      const detail = catalogService.getProductBySlug(
-        'o-gap-3-tu-dong-kasa-compact',
-      );
-      expect(detail.product.skuCode).toBe('KASA-001');
-      expect(detail.product.images).toHaveLength(3);
-      expect(detail.relatedProducts).toHaveLength(3);
+    const serverCart: CartView = {
+      items: [],
+      subtotal: 600_000,
+      shippingFeePreview: 0,
+      freeShippingThreshold: 500_000,
+      totalPreview: 600_000,
+      totalQuantity: 3,
+      hasIssues: false,
+    };
 
-      // Mark prod-002 INACTIVE -> excluded from listings and detail
-      const prods = storage.readCollection<Product[]>(
-        storage.STORAGE_KEYS.products,
-        [],
-      );
-      const updated = prods.map((p) =>
-        p.id === 'prod-002' ? { ...p, status: 'INACTIVE' as const } : p,
-      );
-      storage.writeCollection(storage.STORAGE_KEYS.products, updated);
-
-      expect(catalogService.queryProducts({ limit: 20 }).items).toHaveLength(15);
-      expect(() =>
-        catalogService.getProductBySlug('o-sieu-nhe-kasa-feather-pocket'),
-      ).toThrow();
-    });
-  });
-
-  describe('3. Auth Service (Demo Login, Registration, Profile & Change Password)', () => {
-    it('logs in demo customer, updates profile, and changes password cleanly', () => {
-      expect(() =>
-        authService.login('customer@kasashop.vn', 'WrongPass1'),
-      ).toThrow('Email hoặc mật khẩu không chính xác.');
-
-      const user = authService.login('customer@kasashop.vn', 'Customer123!');
-      expect(user.email).toBe('customer@kasashop.vn');
-      expect(authService.getCurrentUser()?.id).toBe(user.id);
-
-      const updated = authService.updateProfile(user.id, {
-        fullName: 'Nguyễn Minh Anh Mới',
-        phone: '0988777666',
-        defaultAddress: '99 Xuân Thủy, Cầu Giấy, Hà Nội',
-      });
-      expect(updated.defaultAddress).toBe('99 Xuân Thủy, Cầu Giấy, Hà Nội');
-
-      authService.changePassword(user.id, {
-        currentPassword: 'Customer123!',
-        newPassword: 'NewPassword456',
-        confirmNewPassword: 'NewPassword456',
-      });
-      authService.logout();
-      expect(authService.getCurrentUser()).toBeNull();
-
-      expect(() =>
-        authService.login('customer@kasashop.vn', 'Customer123!'),
-      ).toThrow();
-      const relogin = authService.login(
-        'customer@kasashop.vn',
-        'NewPassword456',
-      );
-      expect(relogin.fullName).toBe('Nguyễn Minh Anh Mới');
-    });
-
-    it('validates registration uniqueness and password rules', () => {
-      expect(() =>
-        authService.register({
-          email: 'CUSTOMER@kasashop.vn',
-          password: 'Password123',
-          confirmPassword: 'Password123',
-          fullName: 'Người Dùng Mới',
-          phone: '0911222333',
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          message: 'OK',
+          data: { cart: serverCart, warnings: [] },
         }),
-      ).toThrow('Email này đã được đăng ký.');
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    setStoredTokens('access-1', 'refresh-1');
 
-      expect(() =>
-        authService.register({
-          email: 'valid@kasashop.vn',
-          password: 'short',
-          confirmPassword: 'short',
-          fullName: 'Người Dùng Mới',
-          phone: '0911222333',
-        }),
-      ).toThrow();
-
-      const created = authService.register({
-        email: 'valid@kasashop.vn',
-        password: 'Password123',
-        confirmPassword: 'Password123',
-        fullName: 'Trần Thu Hà',
-        phone: '0911222333',
-      });
-      expect(created.email).toBe('valid@kasashop.vn');
-      expect(authService.getCurrentUser()?.id).toBe(created.id);
-    });
+    const merged = await cartService.mergeGuestCart();
+    expect(merged.cart.totalQuantity).toBe(3);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(cartService.readGuestCartItems()).toEqual([]);
   });
 
-  describe('4. Cart Service & Guest Cart Merge', () => {
-    it('prevents exceeding stock and merges guest cart into customer cart with warnings', () => {
-      // Set prod-007 stock to 3, prod-008 stock to 0
-      const prods = storage.readCollection<Product[]>(
-        storage.STORAGE_KEYS.products,
-        [],
-      );
-      storage.writeCollection(
-        storage.STORAGE_KEYS.products,
-        prods.map((p) =>
-          p.id === 'prod-007'
-            ? { ...p, stock: 3 }
-            : p.id === 'prod-008'
-              ? { ...p, stock: 0 }
-              : p,
+  it('refreshes access token on 401 once and retries request, or throws ApiError on failure', async () => {
+    setStoredTokens('expired-access', 'valid-refresh');
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: false, message: 'Token hết hạn' }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            message: 'Refreshed',
+            data: {
+              accessToken: 'fresh-access',
+              refreshToken: 'fresh-refresh',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            message: 'Success',
+            data: { ok: true },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
       );
+    vi.stubGlobal('fetch', fetchMock);
 
-      const user = authService.login('customer@kasashop.vn', 'Customer123!');
-      cartService.addItem(user.id, 'prod-007', 2);
-      expect(() => cartService.addItem(user.id, 'prod-007', 2)).toThrow(
-        /vượt quá tồn kho/,
-      );
-      authService.logout();
-
-      // Guest adds 2 of prod-007 (combined 2+2=4 > stock 3 -> clamped to 3)
-      cartService.addItem(null, 'prod-007', 2);
-      // Force an out-of-stock item in guest cart to verify skip warning
-      const rawGuest = storage.readCollection(storage.STORAGE_KEYS.guestCart, []);
-      storage.writeCollection(storage.STORAGE_KEYS.guestCart, [
-        ...rawGuest,
-        {
-          productId: 'prod-008',
-          quantity: 1,
-          addedAt: new Date().toISOString(),
-        },
-      ]);
-
-      const relogged = authService.login('customer@kasashop.vn', 'Customer123!');
-      const merged = cartService.mergeGuestCart(relogged.id);
-
-      expect(merged.warnings.length).toBeGreaterThanOrEqual(2);
-      expect(merged.cart.items).toHaveLength(1);
-      expect(merged.cart.items[0].quantity).toBe(3);
-      expect(
-        storage.readCollection(storage.STORAGE_KEYS.guestCart, []),
-      ).toHaveLength(0);
-    });
-  });
-
-  describe('5. Order Service (BR-001..BR-006: Shipping, Stock, Transfer Confirm & Cancel)', () => {
-    it('applies 30k shipping below 500k and freeship at >= 500k', () => {
-      expect(orderService.calculateTotals(245000)).toEqual({
-        subtotalAmount: 245000,
-        shippingFee: 30000,
-        totalAmount: 275000,
-      });
-      expect(orderService.calculateTotals(500000)).toEqual({
-        subtotalAmount: 500000,
-        shippingFee: 0,
-        totalAmount: 500000,
-      });
+    const res = await apiRequest<{ ok: boolean }>('/users/me', { auth: true });
+    expect(res.data.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(getStoredTokens()).toEqual({
+      accessToken: 'fresh-access',
+      refreshToken: 'fresh-refresh',
     });
 
-    it('deducts stock atomically on order creation, blocks overselling, preserves snapshots, and handles bank transfer', () => {
-      const user = authService.login('customer@kasashop.vn', 'Customer123!');
-
-      // Add 1x KASA-004 (520k -> free shipping, initial stock 15)
-      cartService.addItem(user.id, 'prod-004', 2);
-      const preview = orderService.previewCheckout(user.id);
-      expect(preview.shippingFee).toBe(0);
-      expect(preview.totalAmount).toBe(1040000);
-
-      // Simulate stock dropping below cart quantity before placing order (BR-003)
-      const prodsBefore = storage.readCollection<Product[]>(
-        storage.STORAGE_KEYS.products,
-        [],
-      );
-      storage.writeCollection(
-        storage.STORAGE_KEYS.products,
-        prodsBefore.map((p) => (p.id === 'prod-004' ? { ...p, stock: 1 } : p)),
-      );
-      expect(() =>
-        orderService.createOrder(user.id, {
-          recipientName: 'Nguyễn Minh Anh',
-          recipientPhone: '0912345678',
-          shippingAddress: '128 Nguyễn Trãi, Hà Nội',
-          paymentMethod: 'BANK_TRANSFER',
+    // Error propagation check
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          success: false,
+          message: 'Không có quyền truy cập.',
         }),
-      ).toThrow(/chỉ còn 1/);
-      // Stock remains untouched at 1 and cart not cleared
-      expect(
-        catalogService.getProductBySlug('o-gap-doi-chiu-gio-kasa-stormfold')
-          .product.stock,
-      ).toBe(1);
+        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
 
-      // Adjust cart to 1 and place BANK_TRANSFER order
-      cartService.updateItemQuantity(user.id, 'prod-004', 1);
-      const created = orderService.createOrder(user.id, {
-        recipientName: 'Nguyễn Minh Anh',
-        recipientPhone: '0912345678',
-        shippingAddress: '128 Nguyễn Trãi, Hà Nội',
-        paymentMethod: 'BANK_TRANSFER',
-      });
-
-      expect(created.order.status).toBe('PENDING');
-      expect(created.order.payment.status).toBe('UNPAID');
-      expect(created.bankTransferInfo?.transferContent).toContain(
-        created.order.orderCode,
-      );
-      expect(cartService.getCart(user.id).items).toHaveLength(0);
-      expect(
-        catalogService.getProductBySlug('o-gap-doi-chiu-gio-kasa-stormfold')
-          .product.stock,
-      ).toBe(0);
-
-      // Confirm transfer transitions UNPAID -> PENDING_VERIFICATION while Order stays PENDING
-      const confirmedPay = orderService.confirmBankTransfer(
-        user.id,
-        created.order.id,
-      );
-      expect(confirmedPay.status).toBe('PENDING');
-      expect(confirmedPay.payment.status).toBe('PENDING_VERIFICATION');
-
-      // Cannot confirm transfer twice
-      expect(() =>
-        orderService.confirmBankTransfer(user.id, created.order.id),
-      ).toThrow();
-    });
-
-    it('cancels PENDING orders restoring stock (BR-004) and blocks cancelling SHIPPING/COMPLETED', () => {
-      const user = authService.login('customer@kasashop.vn', 'Customer123!');
-
-      // Seeded ord-demo-003 is PENDING with 1x prod-001 (stock 35)
-      const beforeStock = catalogService.getProductBySlug(
-        'o-gap-3-tu-dong-kasa-compact',
-      ).product.stock;
-
-      const cancelled = orderService.cancelOrder(
-        user.id,
-        'ord-demo-003',
-        'Đổi ý',
-      );
-      expect(cancelled.status).toBe('CANCELLED');
-
-      const afterStock = catalogService.getProductBySlug(
-        'o-gap-3-tu-dong-kasa-compact',
-      ).product.stock;
-      expect(afterStock).toBe(beforeStock + 1);
-
-      // Seeded ord-demo-002 is SHIPPING -> cannot cancel
-      expect(() =>
-        orderService.cancelOrder(user.id, 'ord-demo-002'),
-      ).toThrow(/Chờ xác nhận/);
-
-      // Seeded ord-demo-001 is COMPLETED -> cannot cancel
-      expect(() =>
-        orderService.cancelOrder(user.id, 'ord-demo-001'),
-      ).toThrow(/Chờ xác nhận/);
-    });
+    await expect(
+      apiRequest('/admin/categories', { auth: true }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });
