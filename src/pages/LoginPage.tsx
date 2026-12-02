@@ -1,39 +1,43 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogIn, Sparkles, Umbrella } from 'lucide-react';
+import { LogIn, Umbrella } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 
 export function LoginPage() {
   const { login } = useAuth();
-  const { mergeGuestCartForUser } = useCart();
+  const { mergeGuestCartAfterAuth } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const redirectPath = searchParams.get('redirect');
 
-  const handleFillDemo = () => {
-    setEmail('customer@kasashop.vn');
-    setPassword('Customer123!');
-    setError('');
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
-      const loggedUser = login(email, password);
-      mergeGuestCartForUser(loggedUser.id);
+      const loggedUser = await login(email, password);
+      await mergeGuestCartAfterAuth();
       showToast(`Chào mừng ${loggedUser.fullName} quay trở lại!`, 'success');
-      navigate(redirectPath || '/');
+      if (redirectPath) {
+        navigate(redirectPath);
+      } else if (loggedUser.role === 'ADMIN') {
+        navigate('/admin/goods');
+      } else {
+        navigate('/');
+      }
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -46,30 +50,7 @@ export function LoginPage() {
           </div>
           <h1 className="font-serif text-2xl font-bold">Đăng nhập Kasa Shop</h1>
           <p className="mt-1 text-sm text-[#5C4750]">
-            Đăng nhập để đặt hàng, thanh toán và xem lịch sử đơn hàng
-          </p>
-        </div>
-
-        {/* Demo Account Box */}
-        <div className="mb-5 rounded-2xl border border-[#F0CFA0] bg-[#FFE8C4]/75 p-4 text-xs text-[#2D1E24]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 font-bold">
-              <Sparkles className="h-3.5 w-3.5 text-[#B84A69]" />
-              Tài khoản Khách hàng Demo
-            </span>
-            <button
-              type="button"
-              onClick={handleFillDemo}
-              className="rounded-full border border-[#EFA8B8] bg-[#FFCED8] px-3 py-1 font-semibold hover:bg-[#FFBBC9]"
-            >
-              Điền nhanh tài khoản Demo
-            </button>
-          </div>
-          <p className="mt-2 text-[#5C4750]">
-            Email: <code className="font-semibold text-[#2D1E24]">customer@kasashop.vn</code>
-          </p>
-          <p className="text-[#5C4750]">
-            Mật khẩu: <code className="font-semibold text-[#2D1E24]">Customer123!</code>
+            Đăng nhập để đặt hàng, thanh toán và theo dõi lịch sử đơn hàng
           </p>
         </div>
 
@@ -106,10 +87,11 @@ export function LoginPage() {
 
           <button
             type="submit"
+            disabled={submitting}
             className="kasa-btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm"
           >
             <LogIn className="h-4 w-4" />
-            Đăng nhập
+            {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
 

@@ -6,7 +6,7 @@ import React, {
   useState,
 } from 'react';
 import * as cartService from '../services/cartService';
-import type { CartView, Product } from '../types';
+import type { CartView, ProductWithCategory } from '../types';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 
@@ -22,47 +22,63 @@ const EMPTY_CART: CartView = {
 
 interface CartContextValue {
   cart: CartView;
-  refreshCart: () => void;
-  addToCart: (product: Product, quantity?: number) => boolean;
-  updateQuantity: (productId: string, quantity: number) => void;
-  removeItem: (productId: string) => void;
-  clearCart: () => void;
-  mergeGuestCartForUser: (userId: string) => void;
+  loading: boolean;
+  refreshCart: () => Promise<void>;
+  addToCart: (
+    product: ProductWithCategory,
+    quantity?: number,
+  ) => Promise<boolean>;
+  updateQuantity: (productId: string, quantity: number) => Promise<void>;
+  removeItem: (productId: string) => Promise<void>;
+  clearCart: () => Promise<void>;
+  mergeGuestCartAfterAuth: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { user, loading: authLoading, dataVersion } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { showToast } = useToast();
   const [cart, setCart] = useState<CartView>(EMPTY_CART);
+  const [loading, setLoading] = useState(false);
 
-  const refreshCart = useCallback(() => {
+  const isAuthenticated = Boolean(user);
+
+  const refreshCart = useCallback(async () => {
     if (authLoading) return;
-    setCart(cartService.getCart(user?.id ?? null));
-  }, [authLoading, user?.id]);
+    setLoading(true);
+    try {
+      const nextCart = await cartService.getCart(isAuthenticated);
+      setCart(nextCart);
+    } catch {
+      setCart(EMPTY_CART);
+    } finally {
+      setLoading(false);
+    }
+  }, [authLoading, isAuthenticated]);
 
   useEffect(() => {
-    refreshCart();
-  }, [refreshCart, dataVersion]);
+    void refreshCart();
+  }, [refreshCart]);
 
-  const mergeGuestCartForUser = useCallback(
-    (userId: string) => {
-      const result = cartService.mergeGuestCart(userId);
+  const mergeGuestCartAfterAuth = useCallback(async () => {
+    try {
+      const result = await cartService.mergeGuestCart();
       setCart(result.cart);
       if (result.warnings.length > 0) {
         showToast(result.warnings[0], 'info');
       }
-    },
-    [showToast],
-  );
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    }
+  }, [showToast]);
 
   const addToCart = useCallback(
-    (product: Product, quantity = 1): boolean => {
+    async (product: ProductWithCategory, quantity = 1): Promise<boolean> => {
       try {
-        const nextCart = cartService.addItem(
-          user?.id ?? null,
-          product.id,
+        const nextCart = await cartService.addItem(
+          isAuthenticated,
+          product,
           quantity,
         );
         setCart(nextCart);
@@ -73,14 +89,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
     },
-    [showToast, user?.id],
+    [isAuthenticated, showToast],
   );
 
   const updateQuantity = useCallback(
-    (productId: string, quantity: number) => {
+    async (productId: string, quantity: number) => {
       try {
-        const nextCart = cartService.updateItemQuantity(
-          user?.id ?? null,
+        const nextCart = await cartService.updateItemQuantity(
+          isAuthenticated,
           productId,
           quantity,
         );
@@ -89,33 +105,42 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         showToast((err as Error).message, 'error');
       }
     },
-    [showToast, user?.id],
+    [isAuthenticated, showToast],
   );
 
   const removeItem = useCallback(
-    (productId: string) => {
-      const nextCart = cartService.removeItem(user?.id ?? null, productId);
-      setCart(nextCart);
-      showToast('Đã xóa sản phẩm khỏi giỏ hàng.', 'info');
+    async (productId: string) => {
+      try {
+        const nextCart = await cartService.removeItem(isAuthenticated, productId);
+        setCart(nextCart);
+        showToast('Đã xóa sản phẩm khỏi giỏ hàng.', 'info');
+      } catch (err) {
+        showToast((err as Error).message, 'error');
+      }
     },
-    [showToast, user?.id],
+    [isAuthenticated, showToast],
   );
 
-  const clearCart = useCallback(() => {
-    const nextCart = cartService.clearCart(user?.id ?? null);
-    setCart(nextCart);
-  }, [user?.id]);
+  const clearCart = useCallback(async () => {
+    try {
+      const nextCart = await cartService.clearCart(isAuthenticated);
+      setCart(nextCart);
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    }
+  }, [isAuthenticated, showToast]);
 
   return (
     <CartContext.Provider
       value={{
         cart,
+        loading,
         refreshCart,
         addToCart,
         updateQuantity,
         removeItem,
         clearCart,
-        mergeGuestCartForUser,
+        mergeGuestCartAfterAuth,
       }}
     >
       {children}

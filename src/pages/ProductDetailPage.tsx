@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -8,48 +8,73 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
-import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { getProductBySlug } from '../services/catalogService';
-import { formatVND, getProductThumbnail } from '../utils/format';
+import type { ProductWithCategory } from '../types';
+import {
+  formatVND,
+  getProductThumbnail,
+  resolveMediaUrl,
+} from '../utils/format';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { dataVersion } = useAuth();
   const { addToCart } = useCart();
 
-  const detail = useMemo(() => {
-    void dataVersion;
-    if (!slug) {
-      return {
-        product: null,
-        relatedProducts: [],
-        error: 'Sản phẩm không tồn tại.',
-      };
-    }
-    try {
-      const res = getProductBySlug(slug);
-      return { ...res, error: '' };
-    } catch (err) {
-      return {
-        product: null,
-        relatedProducts: [],
-        error: (err as Error).message,
-      };
-    }
-  }, [slug, dataVersion]);
-
+  const [product, setProduct] = useState<ProductWithCategory | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<ProductWithCategory[]>(
+    [],
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedImage, setSelectedImage] = useState('');
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
-    if (detail.product) {
-      setSelectedImage(getProductThumbnail(detail.product.images));
-      setQuantity(1);
+    if (!slug) {
+      setProduct(null);
+      setRelatedProducts([]);
+      setError('Sản phẩm không tồn tại.');
+      setLoading(false);
+      return;
     }
-  }, [detail.product]);
 
-  if (!detail.product) {
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    getProductBySlug(slug)
+      .then((res) => {
+        if (!active) return;
+        setProduct(res.product);
+        setRelatedProducts(res.relatedProducts);
+        setSelectedImage(getProductThumbnail(res.product.images));
+        setQuantity(1);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setProduct(null);
+        setRelatedProducts([]);
+        setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-[#5C4750]">
+        Đang tải thông tin sản phẩm...
+      </div>
+    );
+  }
+
+  if (!product) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <div className="kasa-card p-8 text-center">
@@ -57,7 +82,7 @@ export function ProductDetailPage() {
             Không tìm thấy sản phẩm
           </h1>
           <p className="mt-2 text-sm text-[#5C4750]">
-            {detail.error || 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.'}
+            {error || 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.'}
           </p>
           <Link
             to="/products"
@@ -71,7 +96,6 @@ export function ProductDetailPage() {
     );
   }
 
-  const { product, relatedProducts } = detail;
   const outOfStock = product.stock <= 0;
 
   return (
@@ -99,27 +123,30 @@ export function ProductDetailPage() {
           </div>
           {product.images.length > 1 && (
             <div className="flex flex-wrap gap-2.5">
-              {product.images.map((img, idx) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  onClick={() => setSelectedImage(img.imageUrl)}
-                  className={`h-16 w-16 overflow-hidden rounded-xl border-2 transition-colors ${
-                    selectedImage === img.imageUrl
-                      ? 'border-[#B84A69]'
-                      : 'border-[#F3D4DA] opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <img
-                    src={img.imageUrl}
-                    alt={`${product.name} góc ${idx + 1}`}
-                    onError={(e) => {
-                      e.currentTarget.src = '/images/products/fallback.svg';
-                    }}
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
+              {product.images.map((img, idx) => {
+                const resolved = resolveMediaUrl(img.imageUrl);
+                return (
+                  <button
+                    key={img.id}
+                    type="button"
+                    onClick={() => setSelectedImage(resolved)}
+                    className={`h-16 w-16 overflow-hidden rounded-xl border-2 transition-colors ${
+                      selectedImage === resolved
+                        ? 'border-[#B84A69]'
+                        : 'border-[#F3D4DA] opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={resolved}
+                      alt={`${product.name} góc ${idx + 1}`}
+                      onError={(e) => {
+                        e.currentTarget.src = '/images/products/fallback.svg';
+                      }}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -222,7 +249,7 @@ export function ProductDetailPage() {
             <button
               type="button"
               disabled={outOfStock}
-              onClick={() => addToCart(product, quantity)}
+              onClick={() => void addToCart(product, quantity)}
               className="kasa-btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
             >
               <ShoppingBag className="h-4 w-4" />

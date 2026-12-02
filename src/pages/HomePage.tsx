@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -9,24 +9,42 @@ import {
   Umbrella,
 } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
-import { useAuth } from '../context/AuthContext';
 import {
   getActiveCategories,
   queryProducts,
 } from '../services/catalogService';
+import type { CategoryWithCount, ProductWithCategory } from '../types';
 
 export function HomePage() {
-  const { dataVersion } = useAuth();
+  const [categories, setCategories] = useState<CategoryWithCount[]>([]);
+  const [featuredProducts, setFeaturedProducts] = useState<
+    ProductWithCategory[]
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  const categories = useMemo(() => {
-    void dataVersion;
-    return getActiveCategories();
-  }, [dataVersion]);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getActiveCategories(),
+      queryProducts({ limit: 8, sort: 'newest' }),
+    ])
+      .then(([cats, productsRes]) => {
+        if (!active) return;
+        setCategories(cats);
+        setFeaturedProducts(productsRes.items);
+      })
+      .catch((err) => {
+        if (active) setLoadError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  const featuredProducts = useMemo(() => {
-    void dataVersion;
-    return queryProducts({ limit: 8, sort: 'newest' }).items;
-  }, [dataVersion]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="space-y-14 pb-8">
@@ -66,15 +84,15 @@ export function HomePage() {
           <div className="grid grid-cols-2 gap-4">
             <div className="kasa-card overflow-hidden bg-[#FFE8C4]/70 p-4">
               <img
-                src="/images/products/kasa-009-main.svg"
-                alt="Ô chống nắng Kasa UV-Shield Pro"
+                src="/images/brand/hero-umbrella.svg"
+                alt="Minh họa ô Kasa Shop"
                 className="aspect-square w-full rounded-xl object-cover"
               />
             </div>
             <div className="kasa-card mt-6 overflow-hidden bg-[#FFDDDD]/70 p-4">
               <img
-                src="/images/products/kasa-014-main.svg"
-                alt="Ô hoa anh đào Kasa Sakura"
+                src="/images/brand/brand-craft.svg"
+                alt="Thủ công ô Nhật Bản Kasa Shop"
                 className="aspect-square w-full rounded-xl object-cover"
               />
             </div>
@@ -116,6 +134,14 @@ export function HomePage() {
         </div>
       </section>
 
+      {loadError && (
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="rounded-xl border border-rose-300 bg-[#FFDDDD] px-4 py-3 text-sm text-[#2D1E24]">
+            {loadError}
+          </div>
+        </div>
+      )}
+
       {/* Featured Categories */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-6 flex items-end justify-between">
@@ -135,38 +161,48 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((cat, idx) => {
-            const bgClasses = [
-              'bg-[#FFE8C4]/75',
-              'bg-[#FFDDDD]/75',
-              'bg-[#FFCED8]/60',
-              'bg-[#FFFDF8]',
-            ];
-            return (
-              <Link
-                key={cat.id}
-                to={`/products?category=${encodeURIComponent(cat.slug)}`}
-                className={`kasa-card flex flex-col justify-between p-5 transition-transform duration-150 hover:-translate-y-0.5 ${bgClasses[idx % bgClasses.length]}`}
-              >
-                <div>
-                  <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFDF8] text-[#B84A69] shadow-xs">
-                    <Umbrella className="h-5 w-5" />
+        {loading ? (
+          <div className="kasa-card p-8 text-center text-sm text-[#5C4750]">
+            Đang tải danh mục sản phẩm...
+          </div>
+        ) : categories.length === 0 ? (
+          <div className="kasa-card p-8 text-center text-sm text-[#5C4750]">
+            Hiện chưa có danh mục sản phẩm nào được mở bán.
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {categories.map((cat, idx) => {
+              const bgClasses = [
+                'bg-[#FFE8C4]/75',
+                'bg-[#FFDDDD]/75',
+                'bg-[#FFCED8]/60',
+                'bg-[#FFFDF8]',
+              ];
+              return (
+                <Link
+                  key={cat.id}
+                  to={`/products?category=${encodeURIComponent(cat.slug)}`}
+                  className={`kasa-card flex flex-col justify-between p-5 transition-transform duration-150 hover:-translate-y-0.5 ${bgClasses[idx % bgClasses.length]}`}
+                >
+                  <div>
+                    <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFDF8] text-[#B84A69] shadow-xs">
+                      <Umbrella className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-base font-bold text-[#2D1E24]">
+                      {cat.name}
+                    </h3>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#5C4750]">
+                      {cat.description}
+                    </p>
                   </div>
-                  <h3 className="text-base font-bold text-[#2D1E24]">
-                    {cat.name}
-                  </h3>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#5C4750]">
-                    {cat.description}
+                  <p className="mt-4 text-xs font-semibold text-[#B84A69]">
+                    {cat.activeProductCount} sản phẩm →
                   </p>
-                </div>
-                <p className="mt-4 text-xs font-semibold text-[#B84A69]">
-                  {cat.activeProductCount} sản phẩm →
-                </p>
-              </Link>
-            );
-          })}
-        </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Featured Products */}
@@ -188,9 +224,14 @@ export function HomePage() {
           </Link>
         </div>
 
-        {featuredProducts.length === 0 ? (
+        {loading ? (
           <div className="kasa-card p-8 text-center text-sm text-[#5C4750]">
-            Hiện chưa có sản phẩm nào đang mở bán.
+            Đang tải danh sách sản phẩm...
+          </div>
+        ) : featuredProducts.length === 0 ? (
+          <div className="kasa-card p-8 text-center text-sm text-[#5C4750]">
+            Hiện chưa có sản phẩm nào đang mở bán. Quản trị viên có thể thêm sản
+            phẩm trong Cổng quản trị.
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

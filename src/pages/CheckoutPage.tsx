@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { previewCheckout } from '../services/orderService';
-import { formatVND } from '../utils/format';
+import type { CheckoutPreview } from '../types';
+import { formatVND, resolveMediaUrl } from '../utils/format';
 
-export const CHECKOUT_DRAFT_KEY = 'kasa_shop_v1_checkout_draft';
+export const CHECKOUT_DRAFT_KEY = 'kasa_checkout_draft';
 
 export interface CheckoutDraft {
   recipientName: string;
@@ -15,18 +16,12 @@ export interface CheckoutDraft {
 }
 
 export function CheckoutPage() {
-  const { user, dataVersion } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
-  const previewResult = useMemo(() => {
-    void dataVersion;
-    if (!user) return { data: null, error: 'Vui lòng đăng nhập.' };
-    try {
-      return { data: previewCheckout(user.id), error: '' };
-    } catch (err) {
-      return { data: null, error: (err as Error).message };
-    }
-  }, [user, dataVersion]);
+  const [preview, setPreview] = useState<CheckoutPreview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const [form, setForm] = useState<CheckoutDraft>({
     recipientName: '',
@@ -37,21 +32,38 @@ export function CheckoutPage() {
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
-    if (previewResult.data) {
-      setForm((prev) => ({
-        recipientName:
-          prev.recipientName ||
-          previewResult.data!.defaultRecipient.recipientName,
-        recipientPhone:
-          prev.recipientPhone ||
-          previewResult.data!.defaultRecipient.recipientPhone,
-        shippingAddress:
-          prev.shippingAddress ||
-          previewResult.data!.defaultRecipient.shippingAddress,
-        note: prev.note,
-      }));
-    }
-  }, [previewResult.data]);
+    if (!user) return;
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    previewCheckout()
+      .then((data) => {
+        if (!active) return;
+        setPreview(data);
+        setForm((prev) => ({
+          recipientName:
+            prev.recipientName || data.defaultRecipient.recipientName,
+          recipientPhone:
+            prev.recipientPhone || data.defaultRecipient.recipientPhone,
+          shippingAddress:
+            prev.shippingAddress || data.defaultRecipient.shippingAddress,
+          note: prev.note,
+        }));
+      })
+      .catch((err) => {
+        if (!active) return;
+        setPreview(null);
+        setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const handleContinueToPayment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,14 +99,22 @@ export function CheckoutPage() {
     navigate('/payment', { state: draft });
   };
 
-  if (!previewResult.data) {
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-[#5C4750]">
+        Đang kiểm tra thông tin đặt hàng...
+      </div>
+    );
+  }
+
+  if (!preview) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <div className="kasa-card p-8 text-center">
           <h1 className="font-serif text-2xl font-bold">
             Không thể tiếp tục đặt hàng
           </h1>
-          <p className="mt-2 text-sm text-[#B84A69]">{previewResult.error}</p>
+          <p className="mt-2 text-sm text-[#B84A69]">{error}</p>
           <Link
             to="/cart"
             className="kasa-btn-primary mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
@@ -106,8 +126,6 @@ export function CheckoutPage() {
       </div>
     );
   }
-
-  const preview = previewResult.data;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -225,8 +243,11 @@ export function CheckoutPage() {
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <img
-                      src={item.thumbnailUrl}
+                      src={resolveMediaUrl(item.thumbnailUrl)}
                       alt={item.name}
+                      onError={(e) => {
+                        e.currentTarget.src = '/images/products/fallback.svg';
+                      }}
                       className="h-12 w-12 shrink-0 rounded-lg border border-[#F0CFA0] bg-[#FFF4DE] object-cover"
                     />
                     <div className="min-w-0">

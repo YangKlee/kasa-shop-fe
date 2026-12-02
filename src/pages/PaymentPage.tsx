@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,7 +16,7 @@ import {
   createOrder,
   previewCheckout,
 } from '../services/orderService';
-import type { BankTransferInfo, Order, PaymentMethod } from '../types';
+import type { CheckoutPreview, Order, PaymentMethod } from '../types';
 import { formatVND, PAYMENT_STATUS_META } from '../utils/format';
 import { CHECKOUT_DRAFT_KEY, type CheckoutDraft } from './CheckoutPage';
 
@@ -44,17 +44,37 @@ export function PaymentPage() {
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
-  const [bankInfo, setBankInfo] = useState<BankTransferInfo | null>(null);
+  const [preview, setPreview] = useState<CheckoutPreview | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(true);
+  const [previewError, setPreviewError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const preview = useMemo(() => {
-    if (!user || createdOrder) return null;
-    try {
-      return previewCheckout(user.id);
-    } catch (err) {
-      return { errorMessage: (err as Error).message };
+  useEffect(() => {
+    if (!user || createdOrder || !draft) {
+      setLoadingPreview(false);
+      return;
     }
-  }, [user, createdOrder]);
+
+    let active = true;
+    setLoadingPreview(true);
+    setPreviewError('');
+
+    previewCheckout()
+      .then((data) => {
+        if (active) setPreview(data);
+      })
+      .catch((err) => {
+        if (active) setPreviewError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoadingPreview(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user, createdOrder, draft]);
 
   if (!createdOrder && !draft) {
     return (
@@ -79,14 +99,22 @@ export function PaymentPage() {
     );
   }
 
-  if (!createdOrder && preview && 'errorMessage' in preview) {
+  if (!createdOrder && loadingPreview) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12 text-center text-sm text-[#5C4750]">
+        Đang tải thông tin thanh toán...
+      </div>
+    );
+  }
+
+  if (!createdOrder && previewError) {
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
         <div className="kasa-card p-8 text-center">
           <h1 className="font-serif text-2xl font-bold">
             Không thể tiếp tục thanh toán
           </h1>
-          <p className="mt-2 text-sm text-[#B84A69]">{preview.errorMessage}</p>
+          <p className="mt-2 text-sm text-[#B84A69]">{previewError}</p>
           <Link
             to="/cart"
             className="kasa-btn-primary mt-5 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm"
@@ -98,28 +126,31 @@ export function PaymentPage() {
     );
   }
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (!user || !draft) return;
     setError('');
+    setSubmitting(true);
     try {
-      const result = createOrder(user.id, {
+      const order = await createOrder({
         ...draft,
         paymentMethod,
       });
       sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
-      refreshCart();
-      setCreatedOrder(result.order);
-      setBankInfo(result.bankTransferInfo);
-      showToast(`Đặt hàng thành công (${result.order.orderCode})!`, 'success');
+      await refreshCart();
+      setCreatedOrder(order);
+      showToast(`Đặt hàng thành công (${order.orderCode})!`, 'success');
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleConfirmTransfer = () => {
+  const handleConfirmTransfer = async () => {
     if (!user || !createdOrder) return;
+    setSubmitting(true);
     try {
-      const updated = confirmBankTransfer(user.id, createdOrder.id);
+      const updated = await confirmBankTransfer(createdOrder.id);
       setCreatedOrder(updated);
       showToast(
         'Đã ghi nhận xác nhận chuyển khoản của bạn (Chờ xác nhận thanh toán).',
@@ -127,12 +158,15 @@ export function PaymentPage() {
       );
     } catch (err) {
       showToast((err as Error).message, 'error');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Post-order confirmation view
   if (createdOrder) {
     const payMeta = PAYMENT_STATUS_META[createdOrder.payment.status];
+    const bankInfo = createdOrder.bankTransferInfo;
+
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <div className="kasa-card p-6 sm:p-8">
@@ -162,7 +196,7 @@ export function PaymentPage() {
           {bankInfo && createdOrder.payment.method === 'BANK_TRANSFER' && (
             <div className="mt-8 rounded-2xl border border-[#F0CFA0] bg-[#FFF4DE] p-5">
               <h2 className="text-base font-bold text-[#2D1E24]">
-                Thông tin chuyển khoản ngân hàng
+                Thông tin chuyển khoản ngân hàng (Mock)
               </h2>
               <div className="mt-4 flex flex-col items-center gap-6 sm:flex-row">
                 <QrCodeSvg
@@ -199,10 +233,11 @@ export function PaymentPage() {
                   {createdOrder.payment.status === 'UNPAID' ? (
                     <button
                       type="button"
-                      onClick={handleConfirmTransfer}
+                      disabled={submitting}
+                      onClick={() => void handleConfirmTransfer()}
                       className="kasa-btn-primary mt-3 rounded-full px-5 py-2 text-sm"
                     >
-                      Tôi đã chuyển khoản
+                      {submitting ? 'Đang gửi...' : 'Tôi đã chuyển khoản'}
                     </button>
                   ) : (
                     <p className="mt-3 inline-block rounded-xl bg-[#FFE8C4] px-3 py-1.5 text-xs font-semibold text-[#2D1E24]">
@@ -311,7 +346,7 @@ export function PaymentPage() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 font-semibold">
                     <Landmark className="h-4 w-4 text-[#B84A69]" />
-                    <span>Chuyển khoản ngân hàng (QR)</span>
+                    <span>Chuyển khoản ngân hàng (QR Mock)</span>
                   </div>
                   <p className="mt-1 text-xs text-[#5C4750]">
                     Hiển thị thông tin ngân hàng thụ hưởng, nội dung{' '}
@@ -340,7 +375,7 @@ export function PaymentPage() {
         </div>
 
         {/* Payment Summary */}
-        {preview && !('errorMessage' in preview) && (
+        {preview && (
           <div className="lg:col-span-5">
             <div className="kasa-card p-6">
               <h2 className="font-serif text-xl font-bold">
@@ -374,12 +409,15 @@ export function PaymentPage() {
 
               <button
                 type="button"
-                onClick={handlePlaceOrder}
+                disabled={submitting}
+                onClick={() => void handlePlaceOrder()}
                 className="kasa-btn-primary mt-6 w-full rounded-full px-6 py-3 text-sm"
               >
-                {paymentMethod === 'COD'
-                  ? 'Xác nhận đặt hàng (COD)'
-                  : 'Đặt hàng & Lấy thông tin chuyển khoản'}
+                {submitting
+                  ? 'Đang xử lý đơn hàng...'
+                  : paymentMethod === 'COD'
+                    ? 'Xác nhận đặt hàng (COD)'
+                    : 'Đặt hàng & Lấy thông tin chuyển khoản'}
               </button>
             </div>
           </div>

@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, Package, X, XCircle } from 'lucide-react';
 import { QrCodeSvg } from '../components/QrCodeSvg';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
-  buildBankTransferInfo,
   cancelOrder,
   confirmBankTransfer,
   getUserOrders,
@@ -17,6 +16,7 @@ import {
   ORDER_STATUS_META,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_META,
+  resolveMediaUrl,
 } from '../utils/format';
 
 const STATUS_TABS: Array<{ value: 'ALL' | OrderStatus; label: string }> = [
@@ -29,58 +29,80 @@ const STATUS_TABS: Array<{ value: 'ALL' | OrderStatus; label: string }> = [
 ];
 
 export function OrdersPage() {
-  const { user, dataVersion } = useAuth();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [localTick, setLocalTick] = useState(0);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
 
-  const orders = useMemo(() => {
-    void dataVersion;
-    void localTick;
-    if (!user) return [];
-    return getUserOrders(user.id, statusFilter);
-  }, [user, statusFilter, dataVersion, localTick]);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    getUserOrders(statusFilter, 1, 50)
+      .then((res) => {
+        if (active) setOrders(res.items);
+      })
+      .catch((err) => {
+        if (active) {
+          setOrders([]);
+          setError((err as Error).message);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user, statusFilter, localTick]);
 
   const selectedOrder: Order | null = useMemo(
     () => orders.find((o) => o.id === selectedOrderId) ?? null,
     [orders, selectedOrderId],
   );
 
-  const handleConfirmTransfer = (orderId: string) => {
+  const handleConfirmTransfer = async (orderId: string) => {
     if (!user) return;
+    setActionBusy(true);
     try {
-      confirmBankTransfer(user.id, orderId);
+      await confirmBankTransfer(orderId);
       setLocalTick((t) => t + 1);
       showToast('Đã ghi nhận xác nhận chuyển khoản của bạn!', 'success');
     } catch (err) {
       showToast((err as Error).message, 'error');
+    } finally {
+      setActionBusy(false);
     }
   };
 
-  const handleConfirmCancel = () => {
+  const handleConfirmCancel = async () => {
     if (!user || !cancelTargetId) return;
+    setActionBusy(true);
     try {
-      cancelOrder(user.id, cancelTargetId, cancelReason);
+      await cancelOrder(cancelTargetId, cancelReason);
       setCancelTargetId(null);
       setCancelReason('');
       setLocalTick((t) => t + 1);
       showToast('Đã hủy đơn hàng và hoàn tồn kho sản phẩm.', 'info');
     } catch (err) {
       showToast((err as Error).message, 'error');
+    } finally {
+      setActionBusy(false);
     }
   };
 
-  const bankInfo =
-    selectedOrder && selectedOrder.payment.method === 'BANK_TRANSFER'
-      ? buildBankTransferInfo(
-          selectedOrder.orderCode,
-          selectedOrder.totalAmount,
-        )
-      : null;
+  const bankInfo = selectedOrder?.bankTransferInfo ?? null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -110,7 +132,17 @@ export function OrdersPage() {
         ))}
       </div>
 
-      {orders.length === 0 ? (
+      {error && (
+        <div className="mb-6 rounded-xl border border-rose-300 bg-[#FFDDDD] px-4 py-3 text-sm text-[#2D1E24]">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="kasa-card p-10 text-center text-sm text-[#5C4750]">
+          Đang tải lịch sử đơn hàng...
+        </div>
+      ) : orders.length === 0 ? (
         <div className="kasa-card p-10 text-center">
           <Package className="mx-auto h-10 w-10 text-[#B84A69]" />
           <p className="mt-3 text-base font-medium">
@@ -286,7 +318,7 @@ export function OrdersPage() {
                 >
                   <div className="flex items-center gap-3">
                     <img
-                      src={item.thumbnailSnapshot}
+                      src={resolveMediaUrl(item.thumbnailSnapshot)}
                       alt={item.productNameSnapshot}
                       onError={(e) => {
                         e.currentTarget.src = '/images/products/fallback.svg';
@@ -352,10 +384,13 @@ export function OrdersPage() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => handleConfirmTransfer(selectedOrder.id)}
+                      disabled={actionBusy}
+                      onClick={() =>
+                        void handleConfirmTransfer(selectedOrder.id)
+                      }
                       className="kasa-btn-primary mt-3 rounded-full px-5 py-2 text-xs"
                     >
-                      Tôi đã chuyển khoản
+                      {actionBusy ? 'Đang gửi...' : 'Tôi đã chuyển khoản'}
                     </button>
                   </div>
                 </div>
@@ -395,10 +430,11 @@ export function OrdersPage() {
               </button>
               <button
                 type="button"
-                onClick={handleConfirmCancel}
-                className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+                disabled={actionBusy}
+                onClick={() => void handleConfirmCancel()}
+                className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
               >
-                Xác nhận hủy đơn
+                {actionBusy ? 'Đang hủy...' : 'Xác nhận hủy đơn'}
               </button>
             </div>
           </div>

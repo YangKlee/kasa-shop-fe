@@ -7,7 +7,7 @@ import { useToast } from '../context/ToastContext';
 
 export function RegisterPage() {
   const { register } = useAuth();
-  const { mergeGuestCartForUser } = useCart();
+  const { mergeGuestCartAfterAuth } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -19,20 +19,24 @@ export function RegisterPage() {
     password: '',
     confirmPassword: '',
   });
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const redirectPath = searchParams.get('redirect');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
-      const createdUser = register(form);
-      mergeGuestCartForUser(createdUser.id);
+      await register(form);
+      await mergeGuestCartAfterAuth();
       showToast('Đăng ký tài khoản thành công!', 'success');
       navigate(redirectPath || '/products');
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -74,7 +78,7 @@ export function RegisterPage() {
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="minhanh@example.com"
+              placeholder="name@example.com"
               className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3.5 py-2.5 text-sm focus:border-[#B84A69] focus:outline-none"
             />
           </div>
@@ -123,10 +127,11 @@ export function RegisterPage() {
 
           <button
             type="submit"
+            disabled={submitting}
             className="kasa-btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm"
           >
             <UserPlus className="h-4 w-4" />
-            Đăng ký
+            {submitting ? 'Đang xử lý...' : 'Đăng ký'}
           </button>
         </form>
 

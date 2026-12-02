@@ -6,90 +6,90 @@ import React, {
   useState,
 } from 'react';
 import * as authService from '../services/authService';
-import * as storage from '../services/storage';
 import type { PublicUser } from '../types';
-import { useToast } from './ToastContext';
 
 interface AuthContextValue {
   user: PublicUser | null;
   loading: boolean;
-  dataVersion: number;
-  login: (email: string, password: string) => PublicUser;
-  register: (input: authService.RegisterInput) => PublicUser;
-  logout: () => void;
-  updateProfile: (input: authService.UpdateProfileInput) => PublicUser;
-  changePassword: (input: authService.ChangePasswordInput) => void;
-  resetDemoData: () => void;
+  login: (email: string, password: string) => Promise<PublicUser>;
+  register: (input: authService.RegisterInput) => Promise<PublicUser>;
+  logout: () => Promise<void>;
+  updateProfile: (input: authService.UpdateProfileInput) => Promise<PublicUser>;
+  changePassword: (input: authService.ChangePasswordInput) => Promise<void>;
+  refreshUser: () => Promise<PublicUser | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { showToast } = useToast();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [dataVersion, setDataVersion] = useState(0);
 
-  useEffect(() => {
-    storage.ensureSeeded();
-    setUser(authService.getCurrentUser());
-    setLoading(false);
+  const refreshUser = useCallback(async () => {
+    const current = await authService.getCurrentUser();
+    setUser(current);
+    return current;
   }, []);
 
-  const login = useCallback((email: string, password: string) => {
-    const logged = authService.login(email, password);
+  useEffect(() => {
+    let active = true;
+    authService
+      .getCurrentUser()
+      .then((current) => {
+        if (active) setUser(current);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const logged = await authService.login(email, password);
     setUser(logged);
     return logged;
   }, []);
 
-  const register = useCallback((input: authService.RegisterInput) => {
-    const created = authService.register(input);
+  const register = useCallback(async (input: authService.RegisterInput) => {
+    const created = await authService.register(input);
     setUser(created);
     return created;
   }, []);
 
-  const logout = useCallback(() => {
-    authService.logout();
+  const logout = useCallback(async () => {
+    await authService.logout();
     setUser(null);
   }, []);
 
   const updateProfile = useCallback(
-    (input: authService.UpdateProfileInput) => {
-      if (!user) throw new Error('Vui lòng đăng nhập.');
-      const updated = authService.updateProfile(user.id, input);
+    async (input: authService.UpdateProfileInput) => {
+      const updated = await authService.updateProfile(input);
       setUser(updated);
       return updated;
     },
-    [user],
+    [],
   );
 
   const changePassword = useCallback(
-    (input: authService.ChangePasswordInput) => {
-      if (!user) throw new Error('Vui lòng đăng nhập.');
-      authService.changePassword(user.id, input);
+    async (input: authService.ChangePasswordInput) => {
+      await authService.changePassword(input);
     },
-    [user],
+    [],
   );
-
-  const resetDemoData = useCallback(() => {
-    storage.resetDemoData();
-    setUser(null);
-    setDataVersion((v) => v + 1);
-    showToast('Đã khôi phục toàn bộ dữ liệu mẫu Kasa Shop.', 'success');
-  }, [showToast]);
 
   return (
     <AuthContext.Provider
       value={{
         user,
         loading,
-        dataVersion,
         login,
         register,
         logout,
         updateProfile,
         changePassword,
-        resetDemoData,
+        refreshUser,
       }}
     >
       {children}

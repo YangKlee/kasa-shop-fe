@@ -1,15 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
-import { useAuth } from '../context/AuthContext';
 import {
   getActiveCategories,
   queryProducts,
 } from '../services/catalogService';
+import type {
+  CategoryWithCount,
+  Pagination,
+  ProductWithCategory,
+} from '../types';
 
 export function ProductsPage() {
-  const { dataVersion } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const keywordParam = searchParams.get('keyword') ?? '';
@@ -25,41 +28,81 @@ export function ProductsPage() {
   const [minPriceInput, setMinPriceInput] = useState(minPriceParam);
   const [maxPriceInput, setMaxPriceInput] = useState(maxPriceParam);
 
+  const [categories, setCategories] = useState<CategoryWithCount[]>([]);
+  const [items, setItems] = useState<ProductWithCategory[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({
+    page: 1,
+    limit: 12,
+    totalItems: 0,
+    totalPages: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
   useEffect(() => {
     setKeywordInput(keywordParam);
     setMinPriceInput(minPriceParam);
     setMaxPriceInput(maxPriceParam);
   }, [keywordParam, minPriceParam, maxPriceParam]);
 
-  const categories = useMemo(() => {
-    void dataVersion;
-    return getActiveCategories();
-  }, [dataVersion]);
-
-  const queryResult = useMemo(() => {
-    void dataVersion;
-    try {
-      const minP = minPriceParam !== '' ? Number(minPriceParam) : undefined;
-      const maxP = maxPriceParam !== '' ? Number(maxPriceParam) : undefined;
-      const data = queryProducts({
-        keyword: keywordParam,
-        categorySlug: categoryParam,
-        minPrice: minP,
-        maxPrice: maxP,
-        sort: sortParam,
-        page: pageParam,
-        limit: 12,
+  useEffect(() => {
+    let active = true;
+    getActiveCategories()
+      .then((cats) => {
+        if (active) setCategories(cats);
+      })
+      .catch(() => {
+        // Error banner handled by main products query if backend is unreachable
       });
-      return { ...data, error: '' };
-    } catch (err) {
-      return {
-        items: [],
-        pagination: { page: 1, limit: 12, totalItems: 0, totalPages: 0 },
-        error: (err as Error).message,
-      };
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    const minP = minPriceParam !== '' ? Number(minPriceParam) : undefined;
+    const maxP = maxPriceParam !== '' ? Number(maxPriceParam) : undefined;
+
+    if (minP !== undefined && maxP !== undefined && minP > maxP) {
+      setItems([]);
+      setPagination({ page: 1, limit: 12, totalItems: 0, totalPages: 0 });
+      setError('Giá tối thiểu không được lớn hơn giá tối đa.');
+      setLoading(false);
+      return;
     }
+
+    queryProducts({
+      keyword: keywordParam,
+      categorySlug: categoryParam,
+      minPrice: minP,
+      maxPrice: maxP,
+      sort: sortParam,
+      page: pageParam,
+      limit: 12,
+    })
+      .then((res) => {
+        if (!active) return;
+        setItems(res.items);
+        setPagination(res.pagination);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setItems([]);
+        setPagination({ page: 1, limit: 12, totalItems: 0, totalPages: 0 });
+        setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [
-    dataVersion,
     keywordParam,
     categoryParam,
     minPriceParam,
@@ -209,62 +252,64 @@ export function ProductsPage() {
         </div>
       </form>
 
-      {/* Results */}
-      {queryResult.error && (
+      {error && (
         <div className="mb-6 rounded-xl border border-rose-300 bg-[#FFDDDD] px-4 py-3 text-sm text-[#2D1E24]">
-          {queryResult.error}
+          {error}
         </div>
       )}
 
-      {queryResult.items.length === 0 ? (
+      {loading ? (
+        <div className="kasa-card p-12 text-center text-sm text-[#5C4750]">
+          Đang tải danh sách sản phẩm...
+        </div>
+      ) : items.length === 0 ? (
         <div className="kasa-card p-12 text-center">
           <p className="text-base font-medium text-[#2D1E24]">
-            Không tìm thấy sản phẩm ô nào phù hợp với bộ lọc.
+            {keywordParam || categoryParam || minPriceParam || maxPriceParam
+              ? 'Không tìm thấy sản phẩm ô nào phù hợp với bộ lọc.'
+              : 'Hiện chưa có sản phẩm nào trong cửa hàng.'}
           </p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="kasa-btn-primary mt-4 rounded-full px-5 py-2 text-sm"
-          >
-            Xóa bộ lọc
-          </button>
+          {(keywordParam || categoryParam || minPriceParam || maxPriceParam) && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="kasa-btn-primary mt-4 rounded-full px-5 py-2 text-sm"
+            >
+              Xóa bộ lọc
+            </button>
+          )}
         </div>
       ) : (
         <>
           <p className="mb-4 text-xs text-[#5C4750]">
-            Hiển thị {queryResult.items.length} /{' '}
-            {queryResult.pagination.totalItems} sản phẩm
+            Hiển thị {items.length} / {pagination.totalItems} sản phẩm
           </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {queryResult.items.map((product) => (
+            {items.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
 
-          {queryResult.pagination.totalPages > 1 && (
+          {pagination.totalPages > 1 && (
             <div className="mt-10 flex items-center justify-center gap-2">
               <button
                 type="button"
-                disabled={queryResult.pagination.page <= 1}
+                disabled={pagination.page <= 1}
                 onClick={() =>
-                  updateParams({ page: String(queryResult.pagination.page - 1) })
+                  updateParams({ page: String(pagination.page - 1) })
                 }
                 className="kasa-btn-secondary rounded-full px-4 py-1.5 text-sm disabled:opacity-50"
               >
                 ← Trước
               </button>
               <span className="px-3 text-sm font-medium">
-                Trang {queryResult.pagination.page} /{' '}
-                {queryResult.pagination.totalPages}
+                Trang {pagination.page} / {pagination.totalPages}
               </span>
               <button
                 type="button"
-                disabled={
-                  queryResult.pagination.page >=
-                  queryResult.pagination.totalPages
-                }
+                disabled={pagination.page >= pagination.totalPages}
                 onClick={() =>
-                  updateParams({ page: String(queryResult.pagination.page + 1) })
+                  updateParams({ page: String(pagination.page + 1) })
                 }
                 className="kasa-btn-secondary rounded-full px-4 py-1.5 text-sm disabled:opacity-50"
               >

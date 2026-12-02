@@ -12,6 +12,7 @@ export function ProfilePage() {
     phone: '',
     defaultAddress: '',
   });
+  const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
 
   const [pwdForm, setPwdForm] = useState({
@@ -19,6 +20,7 @@ export function ProfilePage() {
     newPassword: '',
     confirmNewPassword: '',
   });
+  const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdError, setPwdError] = useState('');
 
   useEffect(() => {
@@ -33,22 +35,26 @@ export function ProfilePage() {
 
   if (!user) return null;
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileError('');
+    setProfileSaving(true);
     try {
-      updateProfile(profileForm);
+      await updateProfile(profileForm);
       showToast('Cập nhật thông tin cá nhân thành công!', 'success');
     } catch (err) {
       setProfileError((err as Error).message);
+    } finally {
+      setProfileSaving(false);
     }
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwdError('');
+    setPwdSaving(true);
     try {
-      changePassword(pwdForm);
+      await changePassword(pwdForm);
       setPwdForm({
         currentPassword: '',
         newPassword: '',
@@ -57,6 +63,8 @@ export function ProfilePage() {
       showToast('Đổi mật khẩu thành công!', 'success');
     } catch (err) {
       setPwdError((err as Error).message);
+    } finally {
+      setPwdSaving(false);
     }
   };
 
@@ -146,10 +154,11 @@ export function ProfilePage() {
 
             <button
               type="submit"
+              disabled={profileSaving}
               className="kasa-btn-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
             >
               <Save className="h-4 w-4" />
-              Lưu thay đổi
+              {profileSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
             </button>
           </form>
         </div>
@@ -218,10 +227,11 @@ export function ProfilePage() {
 
             <button
               type="submit"
+              disabled={pwdSaving}
               className="kasa-btn-secondary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
             >
               <KeyRound className="h-4 w-4" />
-              Cập nhật mật khẩu
+              {pwdSaving ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
             </button>
           </form>
         </div>

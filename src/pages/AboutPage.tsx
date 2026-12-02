@@ -28,13 +28,13 @@ export function AboutPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <img
-              src="/images/products/kasa-005-main.svg"
-              alt="Ô cán gỗ sồi cổ điển Kasa Heritage"
+              src="/images/brand/hero-umbrella.svg"
+              alt="Minh họa thương hiệu Kasa Shop"
               className="rounded-2xl border border-[#F0CFA0] bg-[#FFF4DE]"
             />
             <img
-              src="/images/products/kasa-014-main.svg"
-              alt="Ô hoa anh đào Kasa Sakura"
+              src="/images/brand/brand-craft.svg"
+              alt="Nghệ thuật thủ công Kasa Shop"
               className="mt-6 rounded-2xl border border-[#EFA8B8] bg-[#FFDDDD]"
             />
           </div>

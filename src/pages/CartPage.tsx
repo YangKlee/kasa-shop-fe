@@ -10,11 +10,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { formatVND } from '../utils/format';
+import { formatVND, resolveMediaUrl } from '../utils/format';
 
 export function CartPage() {
   const { user } = useAuth();
-  const { cart, updateQuantity, removeItem, clearCart } = useCart();
+  const { cart, loading, updateQuantity, removeItem, clearCart } = useCart();
   const navigate = useNavigate();
 
   const remainingForFreeShip = Math.max(
@@ -33,6 +33,14 @@ export function CartPage() {
     }
     navigate('/checkout');
   };
+
+  if (loading && cart.items.length === 0) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-14 text-center text-sm text-[#5C4750]">
+        Đang tải giỏ hàng...
+      </div>
+    );
+  }
 
   if (cart.items.length === 0) {
     return (
@@ -71,7 +79,7 @@ export function CartPage() {
         </div>
         <button
           type="button"
-          onClick={clearCart}
+          onClick={() => void clearCart()}
           className="rounded-full border border-[#F3D4DA] bg-[#FFFDF8] px-4 py-1.5 text-xs font-medium text-[#5C4750] hover:bg-[#FFDDDD]"
         >
           Xóa toàn bộ giỏ
@@ -113,7 +121,7 @@ export function CartPage() {
               className="kasa-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
             >
               <img
-                src={item.product.thumbnailUrl}
+                src={resolveMediaUrl(item.product.thumbnailUrl)}
                 alt={item.product.name}
                 onError={(e) => {
                   e.currentTarget.src = '/images/products/fallback.svg';
@@ -162,7 +170,7 @@ export function CartPage() {
                     type="button"
                     disabled={!item.isAvailable || item.quantity <= 1}
                     onClick={() =>
-                      updateQuantity(item.productId, item.quantity - 1)
+                      void updateQuantity(item.productId, item.quantity - 1)
                     }
                     aria-label="Giảm số lượng"
                     className="rounded-full p-1.5 hover:bg-[#FFDDDD] disabled:opacity-40"
@@ -178,7 +186,7 @@ export function CartPage() {
                       !item.isAvailable || item.quantity >= item.product.stock
                     }
                     onClick={() =>
-                      updateQuantity(item.productId, item.quantity + 1)
+                      void updateQuantity(item.productId, item.quantity + 1)
                     }
                     aria-label="Tăng số lượng"
                     className="rounded-full p-1.5 hover:bg-[#FFDDDD] disabled:opacity-40"
@@ -193,7 +201,7 @@ export function CartPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => removeItem(item.productId)}
+                    onClick={() => void removeItem(item.productId)}
                     title="Xóa sản phẩm"
                     aria-label="Xóa sản phẩm"
                     className="rounded-lg p-1.5 text-[#5C4750] hover:bg-[#FFDDDD] hover:text-[#B84A69]"
@@ -246,9 +254,7 @@ export function CartPage() {
               className="kasa-btn-primary mt-5 flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm"
             >
               <span>
-                {user
-                  ? 'Tiến hành đặt hàng'
-                  : 'Đăng nhập để đặt hàng'}
+                {user ? 'Tiến hành đặt hàng' : 'Đăng nhập để đặt hàng'}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>

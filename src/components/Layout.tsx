@@ -9,19 +9,17 @@ import {
   Menu,
   X,
   Package,
-  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { user, logout, resetDemoData } = useAuth();
+  const { user, logout } = useAuth();
   const { cart } = useCart();
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,15 +32,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     setMobileMenuOpen(false);
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setMobileMenuOpen(false);
-    navigate('/');
-  };
-
-  const handleConfirmReset = () => {
-    resetDemoData();
-    setResetModalOpen(false);
     navigate('/');
   };
 
@@ -264,14 +256,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
               Cửa hàng chuyên biệt các dòng ô gấp gọn, ô cán dài cổ điển, ô
               chống nắng tia UV và ô nghệ thuật kiểu Nhật.
             </p>
-            <button
-              type="button"
-              onClick={() => setResetModalOpen(true)}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#EFA8B8] bg-[#FFFDF8] px-3.5 py-1.5 text-xs font-semibold text-[#2D1E24] transition-colors hover:bg-[#FFCED8]"
-            >
-              <RotateCcw className="h-3.5 w-3.5 text-[#B84A69]" />
-              Khôi phục dữ liệu mẫu
-            </button>
           </div>
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-[#2D1E24]">
@@ -324,45 +308,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="border-t border-[#F0CFA0] bg-[#FFDDDD]/55 py-3 text-center text-xs text-[#5C4750]">
-          © 2026 Kasa Shop — Cửa hàng ô dù chuyên biệt (Demo lưu trữ cục bộ
-          trên trình duyệt).
+          © 2026 Kasa Shop — Cửa hàng ô dù chuyên biệt.
         </div>
       </footer>
-
-      {resetModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2D1E24]/45 p-4"
-        >
-          <div className="kasa-card w-full max-w-md p-6">
-            <h2 className="font-serif text-xl font-bold text-[#2D1E24]">
-              Khôi phục dữ liệu mẫu?
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#5C4750]">
-              Thao tác này sẽ xóa các đơn hàng mới, tài khoản tự đăng ký, giỏ
-              hàng hiện tại trong trình duyệt và nạp lại đúng 4 danh mục, 16 sản
-              phẩm, tài khoản Demo và 3 đơn hàng mẫu ban đầu.
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setResetModalOpen(false)}
-                className="kasa-btn-secondary rounded-full px-4 py-2 text-sm"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmReset}
-                className="kasa-btn-primary rounded-full px-4 py-2 text-sm"
-              >
-                Đồng ý khôi phục
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
