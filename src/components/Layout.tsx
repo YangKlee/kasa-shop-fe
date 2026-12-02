@@ -132,7 +132,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <div className="hidden items-center gap-2 sm:flex">
                 {user.role === 'ADMIN' && (
                   <Link
-                    to="/admin/goods"
+                    to="/admin"
                     className="flex items-center gap-1.5 rounded-full border border-[#EFA8B8] bg-[#FFCED8] px-3 py-1.5 text-sm font-semibold text-[#2D1E24] hover:bg-[#FFBBC9]"
                   >
                     <ShieldCheck className="h-4 w-4 text-[#B84A69]" />
@@ -228,7 +228,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <>
                   {user.role === 'ADMIN' && (
                     <Link
-                      to="/admin/goods"
+                      to="/admin"
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center gap-2 rounded-lg bg-[#FFCED8] px-3 py-2 text-sm font-semibold text-[#2D1E24]"
                     >

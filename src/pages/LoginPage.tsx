@@ -30,7 +30,7 @@ export function LoginPage() {
       if (redirectPath) {
         navigate(redirectPath);
       } else if (loggedUser.role === 'ADMIN') {
-        navigate('/admin/goods');
+        navigate('/admin');
       } else {
         navigate('/');
       }

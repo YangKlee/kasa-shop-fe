@@ -1,5 +1,6 @@
 import type {
   AdminCategory,
+  AdminDashboardSummary,
   AdminOrder,
   AdminUser,
   CatalogStatus,
@@ -12,6 +13,11 @@ import type {
   UserStatus,
 } from '../types';
 import { apiRequest, apiUpload } from './api';
+
+export async function getDashboardSummary(): Promise<AdminDashboardSummary> {
+  const res = await apiRequest<AdminDashboardSummary>('/admin/dashboard');
+  return res.data;
+}
 
 export interface CategoryPayload {
   code: string;

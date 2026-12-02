@@ -21,6 +21,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminGoodsPage } from './pages/admin/AdminGoodsPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
@@ -120,7 +121,11 @@ export function App() {
 
                 <Route
                   path="/admin"
-                  element={<Navigate to="/admin/goods" replace />}
+                  element={
+                    <AdminRoute>
+                      <AdminDashboardPage />
+                    </AdminRoute>
+                  }
                 />
                 <Route
                   path="/admin/goods"

@@ -198,6 +198,68 @@ export interface AdminOrder extends Order {
   };
 }
 
+export interface AdminDashboardRecentOrder {
+  id: string;
+  orderCode: string;
+  recipientName: string;
+  totalAmount: number;
+  status: OrderStatus;
+  createdAt: string;
+  payment: {
+    method: PaymentMethod;
+    status: PaymentStatus;
+  } | null;
+  user: {
+    fullName: string;
+    email: string;
+  };
+}
+
+export interface AdminDashboardLowStockProduct {
+  id: string;
+  skuCode: string;
+  name: string;
+  stock: number;
+  price: number;
+  category: {
+    id: string;
+    name: string;
+  };
+  thumbnailUrl: string;
+}
+
+export interface AdminDashboardSummary {
+  revenue: number;
+  orders: {
+    total: number;
+    pending: number;
+    confirmed: number;
+    shipping: number;
+    completed: number;
+    cancelled: number;
+  };
+  products: {
+    total: number;
+    active: number;
+    inactive: number;
+    lowStockCount: number;
+    lowStockThreshold: number;
+  };
+  categories: {
+    total: number;
+    active: number;
+  };
+  users: {
+    total: number;
+    active: number;
+    locked: number;
+    admins: number;
+    customers: number;
+  };
+  recentOrders: AdminDashboardRecentOrder[];
+  lowStockProducts: AdminDashboardLowStockProduct[];
+}
+
 export interface CheckoutPreview {
   items: Array<{
     productId: string;
