@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -77,7 +78,13 @@ const EMPTY_PROD_FORM: ProductFormState = {
 
 export function AdminGoodsPage() {
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<TabMode>('products');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: TabMode =
+    searchParams.get('tab') === 'categories' ? 'categories' : 'products';
+
+  const handleTabChange = (nextTab: TabMode) => {
+    setSearchParams({ tab: nextTab }, { replace: true });
+  };
 
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [catKeyword, setCatKeyword] = useState('');
@@ -428,7 +435,7 @@ export function AdminGoodsPage() {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setActiveTab('products')}
+            onClick={() => handleTabChange('products')}
             className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
               activeTab === 'products'
                 ? 'border-[#EFA8B8] bg-[#FFCED8] text-[#2D1E24]'
@@ -439,7 +446,7 @@ export function AdminGoodsPage() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('categories')}
+            onClick={() => handleTabChange('categories')}
             className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
               activeTab === 'categories'
                 ? 'border-[#EFA8B8] bg-[#FFCED8] text-[#2D1E24]'
