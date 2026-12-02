@@ -304,3 +304,38 @@ export async function updateUserStatus(
   );
   return res.data;
 }
+
+export async function updateUserProfile(
+  id: string,
+  payload: {
+    fullName: string;
+    phone: string;
+    defaultAddress?: string | null;
+  },
+): Promise<AdminUser> {
+  const res = await apiRequest<AdminUser>(
+    `/admin/users/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+  return res.data;
+}
+
+export async function resetUserPassword(
+  id: string,
+  payload: {
+    newPassword: string;
+    confirmNewPassword: string;
+  },
+): Promise<AdminUser> {
+  const res = await apiRequest<AdminUser>(
+    `/admin/users/${encodeURIComponent(id)}/password`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+  return res.data;
+}

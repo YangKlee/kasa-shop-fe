@@ -13,6 +13,7 @@ import {
   getStoredTokens,
   setStoredTokens,
 } from '../api';
+import * as adminService from '../adminService';
 import * as cartService from '../cartService';
 import { calculateTotals } from '../orderService';
 
@@ -223,5 +224,58 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     await expect(
       apiRequest('/admin/categories', { auth: true }),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('calls admin user profile update and password reset endpoints correctly', async () => {
+    setStoredTokens('admin-access', 'admin-refresh');
+
+    const updatedUser = {
+      id: 'user-2',
+      email: 'cust@kasashop.vn',
+      fullName: 'Nguyễn Văn B',
+      phone: '0988111222',
+      defaultAddress: 'Quy Nhơn',
+      role: 'CUSTOMER',
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'OK', data: updatedUser }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'OK', data: updatedUser }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const profileRes = await adminService.updateUserProfile('user-2', {
+      fullName: 'Nguyễn Văn B',
+      phone: '0988111222',
+      defaultAddress: 'Quy Nhơn',
+    });
+    expect(profileRes.fullName).toBe('Nguyễn Văn B');
+
+    const resetRes = await adminService.resetUserPassword('user-2', {
+      newPassword: 'NewPassword1',
+      confirmNewPassword: 'NewPassword1',
+    });
+    expect(resetRes.id).toBe('user-2');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/admin\/users\/user-2$/);
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PATCH');
+    expect(String(fetchMock.mock.calls[1][0])).toMatch(
+      /\/admin\/users\/user-2\/password$/,
+    );
+    expect(fetchMock.mock.calls[1][1]?.method).toBe('PATCH');
   });
 });

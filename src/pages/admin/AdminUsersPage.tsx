@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  KeyRound,
   Lock,
+  Pencil,
   Plus,
   Search,
   ShieldAlert,
@@ -20,7 +22,7 @@ import type {
 import { formatDateTime } from '../../utils/format';
 
 export function AdminUsersPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, refreshUser } = useAuth();
   const { showToast } = useToast();
 
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -46,6 +48,25 @@ export function AdminUsersPage() {
     role: 'CUSTOMER' as UserRole,
     defaultAddress: '',
   });
+
+  // Edit profile modal state
+  const [editTarget, setEditTarget] = useState<AdminUser | null>(null);
+  const [editForm, setEditForm] = useState({
+    fullName: '',
+    phone: '',
+    defaultAddress: '',
+  });
+  const [editError, setEditError] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
+
+  // Reset password modal state
+  const [resetTarget, setResetTarget] = useState<AdminUser | null>(null);
+  const [resetForm, setResetForm] = useState({
+    newPassword: '',
+    confirmNewPassword: '',
+  });
+  const [resetError, setResetError] = useState('');
+  const [resetSaving, setResetSaving] = useState(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -96,6 +117,72 @@ export function AdminUsersPage() {
     }
   };
 
+  const openEditModal = (target: AdminUser) => {
+    setEditTarget(target);
+    setEditForm({
+      fullName: target.fullName,
+      phone: target.phone,
+      defaultAddress: target.defaultAddress ?? '',
+    });
+    setEditError('');
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setEditError('');
+    setEditSaving(true);
+    try {
+      await adminService.updateUserProfile(editTarget.id, {
+        fullName: editForm.fullName.trim(),
+        phone: editForm.phone.trim(),
+        defaultAddress: editForm.defaultAddress.trim() || null,
+      });
+      if (currentUser?.id === editTarget.id) {
+        await refreshUser();
+      }
+      showToast(`Đã cập nhật hồ sơ của ${editTarget.email}.`, 'success');
+      setEditTarget(null);
+      await loadUsers();
+    } catch (err) {
+      setEditError((err as Error).message);
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const openResetPasswordModal = (target: AdminUser) => {
+    setResetTarget(target);
+    setResetForm({ newPassword: '', confirmNewPassword: '' });
+    setResetError('');
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setResetError('');
+
+    if (resetForm.newPassword !== resetForm.confirmNewPassword) {
+      setResetError('Xác nhận mật khẩu mới không khớp.');
+      return;
+    }
+
+    setResetSaving(true);
+    try {
+      await adminService.resetUserPassword(resetTarget.id, resetForm);
+      showToast(
+        `Đã đặt lại mật khẩu cho ${resetTarget.email} và thu hồi phiên đăng nhập cũ.`,
+        'success',
+      );
+      setResetTarget(null);
+      await loadUsers();
+    } catch (err) {
+      setResetError((err as Error).message);
+    } finally {
+      setResetSaving(false);
+    }
+  };
+
   const handleRoleChange = async (target: AdminUser, nextRole: UserRole) => {
     if (target.role === nextRole) return;
     try {
@@ -137,13 +224,13 @@ export function AdminUsersPage() {
   return (
     <AdminLayout
       title="Quản lý Người dùng"
-      subtitle="Tra cứu tài khoản, cấp quyền ADMIN/CUSTOMER và khóa/mở khóa (bảo vệ Admin cuối cùng)"
+      subtitle="Tra cứu tài khoản, sửa hồ sơ, đặt lại mật khẩu, cấp quyền và khóa/mở khóa"
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#F0CFA0] bg-[#FFE8C4]/70 px-3.5 py-1.5 text-xs font-medium text-[#2D1E24]">
           <ShieldAlert className="h-4 w-4 text-[#B84A69]" />
-          Không thể tự khóa, tự hạ quyền hoặc vô hiệu hóa Admin hoạt động cuối
-          cùng.
+          Không thể tự khóa, tự hạ quyền, tự reset mật khẩu tại đây hoặc vô
+          hiệu hóa Admin cuối cùng.
         </div>
 
         <button
@@ -211,7 +298,7 @@ export function AdminUsersPage() {
         </div>
       ) : (
         <div className="kasa-card overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left text-sm">
+          <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="border-b border-[#F3D4DA] bg-[#FFE8C4]/50 text-xs uppercase text-[#5C4750]">
               <tr>
                 <th className="px-4 py-3">Tài khoản</th>
@@ -237,6 +324,11 @@ export function AdminUsersPage() {
                         )}
                       </p>
                       <p className="text-xs text-[#5C4750]">{u.email}</p>
+                      {u.defaultAddress && (
+                        <p className="max-w-xs truncate text-[11px] text-[#5C4750]">
+                          {u.defaultAddress}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs text-[#5C4750]">
                       <p>{u.phone}</p>
@@ -271,28 +363,55 @@ export function AdminUsersPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={isSelf}
-                        onClick={() => void handleToggleLock(u)}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold disabled:opacity-40 ${
-                          u.status === 'ACTIVE'
-                            ? 'border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
-                            : 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                        }`}
-                      >
-                        {u.status === 'ACTIVE' ? (
-                          <>
-                            <Lock className="h-3.5 w-3.5" />
-                            Khóa
-                          </>
-                        ) : (
-                          <>
-                            <Unlock className="h-3.5 w-3.5" />
-                            Mở khóa
-                          </>
-                        )}
-                      </button>
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(u)}
+                          title="Sửa hồ sơ người dùng"
+                          className="kasa-btn-secondary inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Sửa
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isSelf}
+                          onClick={() => openResetPasswordModal(u)}
+                          title={
+                            isSelf
+                              ? 'Đổi mật khẩu của chính bạn tại trang Hồ sơ cá nhân'
+                              : 'Đặt lại mật khẩu cho người dùng'
+                          }
+                          className="inline-flex items-center gap-1 rounded-full border border-[#EFA8B8] bg-[#FFFDF8] px-3 py-1.5 text-xs font-semibold text-[#2D1E24] hover:bg-[#FFCED8] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <KeyRound className="h-3.5 w-3.5 text-[#B84A69]" />
+                          Đặt lại MK
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isSelf}
+                          onClick={() => void handleToggleLock(u)}
+                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
+                            u.status === 'ACTIVE'
+                              ? 'border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                              : 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {u.status === 'ACTIVE' ? (
+                            <>
+                              <Lock className="h-3.5 w-3.5" />
+                              Khóa
+                            </>
+                          ) : (
+                            <>
+                              <Unlock className="h-3.5 w-3.5" />
+                              Mở khóa
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -455,6 +574,205 @@ export function AdminUsersPage() {
                   className="kasa-btn-primary rounded-full px-5 py-2 text-sm"
                 >
                   {saving ? 'Đang tạo...' : 'Tạo tài khoản'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit User Profile Modal */}
+      {editTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2D1E24]/45 p-4"
+        >
+          <div className="kasa-card w-full max-w-lg p-6">
+            <div className="flex items-center justify-between border-b border-[#F3D4DA] pb-3">
+              <h2 className="font-serif text-xl font-bold">
+                Sửa hồ sơ người dùng
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="rounded-full p-1 hover:bg-[#FFDDDD]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {editError && (
+              <div className="mt-4 rounded-xl bg-[#FFDDDD] px-3.5 py-2.5 text-sm text-[#2D1E24]">
+                {editError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfile} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C4750]">
+                  Email (chỉ đọc)
+                </label>
+                <input
+                  type="email"
+                  disabled
+                  value={editTarget.email}
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFE8C4]/45 px-3 py-2 text-sm text-[#5C4750]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Họ và tên *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.fullName}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, fullName: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:border-[#B84A69] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Số điện thoại *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={editForm.phone}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, phone: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:border-[#B84A69] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Địa chỉ mặc định (tùy chọn)
+                </label>
+                <input
+                  type="text"
+                  value={editForm.defaultAddress}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, defaultAddress: e.target.value })
+                  }
+                  placeholder="Nhập địa chỉ mặc định..."
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:border-[#B84A69] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(null)}
+                  className="kasa-btn-secondary rounded-full px-4 py-2 text-sm"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={editSaving}
+                  className="kasa-btn-primary rounded-full px-5 py-2 text-sm"
+                >
+                  {editSaving ? 'Đang lưu...' : 'Lưu hồ sơ'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reset User Password Modal */}
+      {resetTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2D1E24]/45 p-4"
+        >
+          <div className="kasa-card w-full max-w-md p-6">
+            <div className="flex items-center justify-between border-b border-[#F3D4DA] pb-3">
+              <h2 className="font-serif text-xl font-bold">
+                Đặt lại mật khẩu người dùng
+              </h2>
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="rounded-full p-1 hover:bg-[#FFDDDD]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-3 rounded-xl bg-[#FFE8C4]/65 px-3.5 py-2.5 text-xs text-[#2D1E24]">
+              <p>
+                Tài khoản: <strong>{resetTarget.fullName}</strong> (
+                {resetTarget.email})
+              </p>
+              <p className="mt-0.5 text-[#5C4750]">
+                Sau khi đặt lại, mọi Refresh Token cũ của tài khoản này sẽ bị
+                thu hồi.
+              </p>
+            </div>
+
+            {resetError && (
+              <div className="mt-3 rounded-xl bg-[#FFDDDD] px-3.5 py-2.5 text-sm text-[#2D1E24]">
+                {resetError}
+              </div>
+            )}
+
+            <form onSubmit={handleResetPassword} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Mật khẩu mới (8–64 ký tự, gồm chữ và số) *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={resetForm.newPassword}
+                  onChange={(e) =>
+                    setResetForm({ ...resetForm, newPassword: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:border-[#B84A69] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Xác nhận mật khẩu mới *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={resetForm.confirmNewPassword}
+                  onChange={(e) =>
+                    setResetForm({
+                      ...resetForm,
+                      confirmNewPassword: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:border-[#B84A69] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setResetTarget(null)}
+                  className="kasa-btn-secondary rounded-full px-4 py-2 text-sm"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={resetSaving}
+                  className="kasa-btn-primary rounded-full px-5 py-2 text-sm"
+                >
+                  {resetSaving ? 'Đang đặt lại...' : 'Xác nhận đặt lại'}
                 </button>
               </div>
             </form>
