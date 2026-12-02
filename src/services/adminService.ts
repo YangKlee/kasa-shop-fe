@@ -271,6 +271,7 @@ export async function listUsers(params?: {
 export async function createUser(payload: {
   email: string;
   password: string;
+  confirmPassword: string;
   fullName: string;
   phone: string;
   role: UserRole;

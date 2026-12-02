@@ -278,4 +278,81 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     );
     expect(fetchMock.mock.calls[1][1]?.method).toBe('PATCH');
   });
+
+  it('calls admin dashboard summary endpoint and sends confirmPassword when creating users', async () => {
+    setStoredTokens('admin-access', 'admin-refresh');
+
+    const mockDashboard = {
+      revenue: 500_000,
+      orders: {
+        total: 4,
+        pending: 1,
+        confirmed: 1,
+        shipping: 0,
+        completed: 1,
+        cancelled: 1,
+      },
+      products: {
+        total: 3,
+        active: 2,
+        inactive: 1,
+        lowStockCount: 1,
+        lowStockThreshold: 5,
+      },
+      categories: { total: 2, active: 1 },
+      users: { total: 3, active: 2, locked: 1, admins: 1, customers: 2 },
+      recentOrders: [],
+      lowStockProducts: [],
+    };
+
+    const createdUser = {
+      id: 'user-3',
+      email: 'new.user@kasashop.vn',
+      fullName: 'Nguyễn Văn C',
+      phone: '0912345678',
+      defaultAddress: null,
+      role: 'CUSTOMER',
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'OK', data: mockDashboard }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'Created', data: createdUser }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const dashRes = await adminService.getDashboardSummary();
+    expect(dashRes.revenue).toBe(500_000);
+    expect(dashRes.products.lowStockThreshold).toBe(5);
+
+    const createRes = await adminService.createUser({
+      email: 'new.user@kasashop.vn',
+      password: 'Password1',
+      confirmPassword: 'Password1',
+      fullName: 'Nguyễn Văn C',
+      phone: '0912345678',
+      role: 'CUSTOMER',
+      defaultAddress: null,
+    });
+    expect(createRes.id).toBe('user-3');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/admin\/dashboard$/);
+    expect(String(fetchMock.mock.calls[1][0])).toMatch(/\/admin\/users$/);
+    expect(fetchMock.mock.calls[1][1]?.method).toBe('POST');
+    const sentBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    expect(sentBody.confirmPassword).toBe('Password1');
+  });
 });

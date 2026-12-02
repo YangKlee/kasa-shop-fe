@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
+import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -27,6 +28,10 @@ export function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (form.password !== form.confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp.');
+      return;
+    }
     setSubmitting(true);
     try {
       await register(form);
@@ -101,8 +106,7 @@ export function RegisterPage() {
             <label className="mb-1 block text-sm font-medium">
               Mật khẩu (tối thiểu 8 ký tự, gồm chữ và số)
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -114,8 +118,7 @@ export function RegisterPage() {
             <label className="mb-1 block text-sm font-medium">
               Xác nhận mật khẩu
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={form.confirmPassword}
               onChange={(e) =>

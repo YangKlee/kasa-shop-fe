@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/AdminLayout';
+import { PasswordInput } from '../../components/PasswordInput';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import * as adminService from '../../services/adminService';
@@ -20,6 +21,16 @@ import type {
   UserStatus,
 } from '../../types';
 import { formatDateTime } from '../../utils/format';
+
+const INITIAL_CREATE_FORM = {
+  email: '',
+  password: '',
+  confirmPassword: '',
+  fullName: '',
+  phone: '',
+  role: 'CUSTOMER' as UserRole,
+  defaultAddress: '',
+};
 
 export function AdminUsersPage() {
   const { user: currentUser, refreshUser } = useAuth();
@@ -40,14 +51,8 @@ export function AdminUsersPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    email: '',
-    password: '',
-    fullName: '',
-    phone: '',
-    role: 'CUSTOMER' as UserRole,
-    defaultAddress: '',
-  });
+  const [createError, setCreateError] = useState('');
+  const [form, setForm] = useState(INITIAL_CREATE_FORM);
 
   // Edit profile modal state
   const [editTarget, setEditTarget] = useState<AdminUser | null>(null);
@@ -91,8 +96,26 @@ export function AdminUsersPage() {
     void loadUsers();
   }, [loadUsers]);
 
+  const openCreateModal = () => {
+    setForm(INITIAL_CREATE_FORM);
+    setCreateError('');
+    setCreateOpen(true);
+  };
+
+  const closeCreateModal = () => {
+    setCreateOpen(false);
+    setForm(INITIAL_CREATE_FORM);
+    setCreateError('');
+  };
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateError('');
+    if (form.password !== form.confirmPassword) {
+      setCreateError('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+
     setSaving(true);
     try {
       await adminService.createUser({
@@ -100,18 +123,12 @@ export function AdminUsersPage() {
         defaultAddress: form.defaultAddress.trim() || null,
       });
       showToast('Tạo tài khoản mới thành công.', 'success');
-      setCreateOpen(false);
-      setForm({
-        email: '',
-        password: '',
-        fullName: '',
-        phone: '',
-        role: 'CUSTOMER',
-        defaultAddress: '',
-      });
+      closeCreateModal();
       await loadUsers();
     } catch (err) {
-      showToast((err as Error).message, 'error');
+      const msg = (err as Error).message;
+      setCreateError(msg);
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -235,7 +252,7 @@ export function AdminUsersPage() {
 
         <button
           type="button"
-          onClick={() => setCreateOpen(true)}
+          onClick={openCreateModal}
           className="kasa-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm"
         >
           <Plus className="h-4 w-4" />
@@ -459,12 +476,18 @@ export function AdminUsersPage() {
               </h2>
               <button
                 type="button"
-                onClick={() => setCreateOpen(false)}
+                onClick={closeCreateModal}
                 className="rounded-full p-1 hover:bg-[#FFDDDD]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {createError && (
+              <div className="mt-4 rounded-xl bg-[#FFDDDD] px-3.5 py-2.5 text-sm text-[#2D1E24]">
+                {createError}
+              </div>
+            )}
 
             <form onSubmit={handleCreateUser} className="mt-4 space-y-3.5">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -535,14 +558,27 @@ export function AdminUsersPage() {
                 <label className="mb-1 block text-xs font-semibold">
                   Mật khẩu (tối thiểu 8 ký tự, chữ & số) *
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   value={form.password}
                   onChange={(e) =>
                     setForm({ ...form, password: e.target.value })
                   }
-                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:border-[#B84A69] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Xác nhận mật khẩu *
+                </label>
+                <PasswordInput
+                  required
+                  value={form.confirmPassword}
+                  onChange={(e) =>
+                    setForm({ ...form, confirmPassword: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:border-[#B84A69] focus:outline-none"
                 />
               </div>
 
@@ -563,7 +599,7 @@ export function AdminUsersPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setCreateOpen(false)}
+                  onClick={closeCreateModal}
                   className="kasa-btn-secondary rounded-full px-4 py-2 text-sm"
                 >
                   Hủy
@@ -730,8 +766,7 @@ export function AdminUsersPage() {
                 <label className="mb-1 block text-xs font-semibold">
                   Mật khẩu mới (8–64 ký tự, gồm chữ và số) *
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   value={resetForm.newPassword}
                   onChange={(e) =>
@@ -745,8 +780,7 @@ export function AdminUsersPage() {
                 <label className="mb-1 block text-xs font-semibold">
                   Xác nhận mật khẩu mới *
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   value={resetForm.confirmNewPassword}
                   onChange={(e) =>

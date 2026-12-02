@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Save, User as UserIcon } from 'lucide-react';
+import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -52,6 +53,10 @@ export function ProfilePage() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwdError('');
+    if (pwdForm.newPassword !== pwdForm.confirmNewPassword) {
+      setPwdError('Xác nhận mật khẩu mới không khớp.');
+      return;
+    }
     setPwdSaving(true);
     try {
       await changePassword(pwdForm);
@@ -181,8 +186,7 @@ export function ProfilePage() {
               <label className="mb-1 block text-sm font-medium">
                 Mật khẩu hiện tại
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={pwdForm.currentPassword}
                 onChange={(e) =>
@@ -196,8 +200,7 @@ export function ProfilePage() {
               <label className="mb-1 block text-sm font-medium">
                 Mật khẩu mới (tối thiểu 8 ký tự, chữ & số)
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={pwdForm.newPassword}
                 onChange={(e) =>
@@ -211,8 +214,7 @@ export function ProfilePage() {
               <label className="mb-1 block text-sm font-medium">
                 Xác nhận mật khẩu mới
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={pwdForm.confirmNewPassword}
                 onChange={(e) =>
