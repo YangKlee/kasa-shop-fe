@@ -9,6 +9,7 @@ import {
   Menu,
   X,
   Package,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -129,6 +130,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
+                {user.role === 'ADMIN' && (
+                  <Link
+                    to="/admin/goods"
+                    className="flex items-center gap-1.5 rounded-full border border-[#EFA8B8] bg-[#FFCED8] px-3 py-1.5 text-sm font-semibold text-[#2D1E24] hover:bg-[#FFBBC9]"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-[#B84A69]" />
+                    Quản trị
+                  </Link>
+                )}
+
                 <Link
                   to="/account/orders"
                   className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium hover:bg-[#FFDDDD]"
@@ -215,6 +226,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </>
               ) : (
                 <>
+                  {user.role === 'ADMIN' && (
+                    <Link
+                      to="/admin/goods"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg bg-[#FFCED8] px-3 py-2 text-sm font-semibold text-[#2D1E24]"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-[#B84A69]" />
+                      Quản trị hệ thống
+                    </Link>
+                  )}
                   <Link
                     to="/account/orders"
                     onClick={() => setMobileMenuOpen(false)}

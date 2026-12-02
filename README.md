@@ -1,42 +1,35 @@
-# Kasa Shop — Website Bán Ô Trực Tuyến (`kasa-shop-fe`)
+# Kasa Shop — Frontend Web Application (`kasa-shop-fe`)
 
-Ứng dụng thương mại điện tử bán ô chuyên biệt **Kasa Shop** xây dựng theo kiến trúc **thuần Frontend SPA** (không sử dụng Backend), lưu trữ bền vững bằng `window.localStorage` kết hợp bộ dữ liệu mẫu JSON tách theo thực thể (`src/data/*.json`) và **49 ảnh minh họa SVG cục bộ** hoạt động hoàn toàn ngoại tuyến.
+Ứng dụng Web SPA cho cửa hàng ô (dù) trực tuyến **Kasa Shop**, xây dựng bằng **React 19 + TypeScript + Vite + Tailwind CSS v4** với bảng màu pastel thương hiệu (`#FFCED8`, `#FFDDDD`, `#FFF4DE`, `#FFE8C4`), kết nối trực tiếp với RESTful API **Backend (`kasa-shop-be`) + MySQL 8** (không sử dụng dữ liệu mẫu).
 
-## Công nghệ sử dụng
+## Tính năng chính
 
-- **Core:** React 19 + TypeScript + Vite 6
-- **Styling:** Tailwind CSS v4
-- **Routing & Icons:** React Router DOM + Lucide React
-- **Testing:** Vitest + jsdom
+- **Storefront công khai:** Trang chủ (`/`), Giới thiệu (`/about`), Danh sách sản phẩm (`/products` — tìm kiếm, lọc danh mục & khoảng giá VND, sắp xếp, phân trang), Chi tiết sản phẩm 1-SKU (`/products/:slug`).
+- **Giỏ hàng & Đồng bộ giỏ:** Lưu giỏ tạm Guest trên `localStorage` (`kasa_guest_cart`), tự động gộp lên MySQL qua `POST /api/v1/cart/merge` ngay khi đăng nhập/đăng ký.
+- **Tài khoản & Checkout 2 bước:** Đăng nhập/Đăng ký JWT (`Access Token` + xoay vòng `Refresh Token`), Hồ sơ & Đổi mật khẩu (`/account/profile`), Lịch sử & Hủy đơn `PENDING` (`/account/orders`), Đặt hàng (`/checkout`) và Thanh toán mock (`/payment` — `COD` & `BANK_TRANSFER` kèm mã QR SVG nội bộ).
+- **Cổng quản trị Admin Portal (`/admin/*`):**
+  - `/admin/goods`: Quản lý Danh mục, Sản phẩm 1-SKU, Tồn kho nhanh, Upload ảnh từ máy hoặc nhập URL.
+  - `/admin/orders`: Tìm/lọc đơn hàng, chuyển trạng thái theo vòng đời, duyệt thanh toán mock, hủy đơn hoàn kho.
+  - `/admin/users`: Quản lý tài khoản, phân quyền `ADMIN`/`CUSTOMER`, khóa/mở khóa bảo vệ Admin hoạt động cuối cùng.
 
-## Bảng màu thương hiệu
+## Khởi chạy cục bộ
 
-| Vai trò | Mã màu | Mô tả |
-| :--- | :--- | :--- |
-| Accent chính / CTA | `#FFCED8` | Hồng đào sakura pastel |
-| Nền phụ / Hover | `#FFDDDD` | Hồng phấn dịu |
-| Nền trang chính | `#FFF4DE` | Kem ấm sáng |
-| Khối nhấn / Thẻ nổi bật | `#FFE8C4` | Kem mơ ấm |
+1. Khởi chạy Backend `kasa-shop-be` (cổng mặc định `http://localhost:4000`).
+2. Cấu hình tệp `.env` từ `.env.example`:
+   ```bash
+   cp .env.example .env
+   ```
+   Mặc định `VITE_API_URL=http://localhost:4000/api/v1`.
+3. Cài đặt và chạy dev server:
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-Kết hợp hệ màu chữ tối tương phản cao (`#2D1E24`, `#5C4750`) và bề mặt thẻ `#FFFDF8`.
-
-## Tài khoản Demo & Dữ liệu mẫu
-
-- **Khách hàng Demo:** `customer@kasashop.vn` / `Customer123!` (hỗ trợ nút **"Điền nhanh tài khoản Demo"** trên trang `/login`).
-- **Dữ liệu khởi tạo (`src/data/*.json`):**
-  - `categories.json`: 4 danh mục ô (`CAT-01`..`CAT-04`).
-  - `products.json`: 16 sản phẩm ô 1-SKU (`KASA-001`..`KASA-016`) kèm mô tả, thông số và giá bán VND.
-  - `users.json`: 1 tài khoản khách hàng Demo.
-  - `orders.json`: 3 đơn hàng mẫu (`COMPLETED`, `SHIPPING`, `PENDING`).
-- **Ảnh minh họa ngoại tuyến (`public/images/products/`):** 48 ảnh SVG (3 góc nhìn/sản phẩm) + `fallback.svg`.
-- **Khôi phục dữ liệu mẫu:** Nút **"Khôi phục dữ liệu mẫu"** ở Footer kèm hộp thoại xác nhận để đưa toàn bộ `localStorage` về đúng dữ liệu gốc ban đầu.
-
-## Lệnh chạy & Kiểm chứng
+## Kiểm thử & Build
 
 ```bash
-npm install
-npm run dev       # Chạy ứng dụng tại http://localhost:5173
-npm run typecheck # Kiểm tra kiểu TypeScript (tsc --noEmit)
-npm test          # Chạy bộ unit test Vitest (10/10 test cases)
-npm run build     # Đóng gói bản production vào thư mục dist/
+npm run typecheck
+npm test
+npm run build
 ```

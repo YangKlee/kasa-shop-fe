@@ -22,6 +22,8 @@ import { ProductsPage } from './pages/ProductsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { AdminGoodsPage } from './pages/admin/AdminGoodsPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 
 function CustomerRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -125,6 +127,22 @@ export function App() {
                   element={
                     <AdminRoute>
                       <AdminGoodsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/orders"
+                  element={
+                    <AdminRoute>
+                      <AdminOrdersPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/users"
+                  element={
+                    <AdminRoute>
+                      <AdminUsersPage />
                     </AdminRoute>
                   }
                 />
