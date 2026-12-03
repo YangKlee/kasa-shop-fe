@@ -10,7 +10,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { formatVND, resolveMediaUrl } from '../utils/format';
+import {
+  formatVND,
+  handleProductImageError,
+  resolveMediaUrl,
+} from '../utils/format';
 
 export function CartPage() {
   const { user } = useAuth();
@@ -123,9 +127,7 @@ export function CartPage() {
               <img
                 src={resolveMediaUrl(item.product.thumbnailUrl)}
                 alt={item.product.name}
-                onError={(e) => {
-                  e.currentTarget.src = '/images/products/fallback.svg';
-                }}
+                onError={handleProductImageError}
                 className="h-24 w-24 shrink-0 rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] object-cover"
               />
 

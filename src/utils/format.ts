@@ -10,9 +10,18 @@ export const API_BASE =
 
 export const API_ORIGIN = API_BASE.replace(/\/api\/v1\/?$/, '');
 
+export const NO_IMAGE_PLACEHOLDER = '/images/products/no-image.svg';
+
+export function handleProductImageError(e: {
+  currentTarget: HTMLImageElement;
+}): void {
+  e.currentTarget.onerror = null;
+  e.currentTarget.src = NO_IMAGE_PLACEHOLDER;
+}
+
 export function resolveMediaUrl(url?: string | null): string {
   if (!url || !url.trim()) {
-    return '/images/products/fallback.svg';
+    return NO_IMAGE_PLACEHOLDER;
   }
   const trimmed = url.trim();
   if (
@@ -41,7 +50,7 @@ export function formatDateTime(iso: string | null | undefined): string {
 }
 
 export function getProductThumbnail(images?: ProductImage[]): string {
-  if (!images || images.length === 0) return '/images/products/fallback.svg';
+  if (!images || images.length === 0) return NO_IMAGE_PLACEHOLDER;
   const sorted = [...images].sort((a, b) => a.sortOrder - b.sortOrder);
   const thumb = sorted.find((img) => img.isThumbnail);
   return resolveMediaUrl(thumb?.imageUrl ?? sorted[0].imageUrl);

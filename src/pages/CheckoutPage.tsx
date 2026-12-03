@@ -4,7 +4,11 @@ import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { previewCheckout } from '../services/orderService';
 import type { CheckoutPreview } from '../types';
-import { formatVND, resolveMediaUrl } from '../utils/format';
+import {
+  formatVND,
+  handleProductImageError,
+  resolveMediaUrl,
+} from '../utils/format';
 
 export const CHECKOUT_DRAFT_KEY = 'kasa_checkout_draft';
 
@@ -245,9 +249,7 @@ export function CheckoutPage() {
                     <img
                       src={resolveMediaUrl(item.thumbnailUrl)}
                       alt={item.name}
-                      onError={(e) => {
-                        e.currentTarget.src = '/images/products/fallback.svg';
-                      }}
+                      onError={handleProductImageError}
                       className="h-12 w-12 shrink-0 rounded-lg border border-[#F0CFA0] bg-[#FFF4DE] object-cover"
                     />
                     <div className="min-w-0">

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  Umbrella,
   ShoppingBag,
   Search,
   User as UserIcon,
@@ -66,12 +65,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             <Link
               to="/"
-              className="flex items-center gap-2 font-serif text-xl font-bold tracking-tight text-[#2D1E24]"
+              className="flex shrink-0 items-center"
+              aria-label="Kasa Shop — Trang chủ"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFCED8] text-[#2D1E24] shadow-xs">
-                <Umbrella className="h-5 w-5" />
-              </span>
-              <span>Kasa Shop</span>
+              <img
+                src="/logo.png"
+                alt="Kasa Shop — Che chở cho bạn"
+                className="h-9 w-auto object-contain sm:h-10"
+              />
             </Link>
           </div>
 
@@ -269,10 +270,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <footer className="mt-16 border-t border-[#F3D4DA] bg-[#FFE8C4]/75">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
           <div>
-            <div className="flex items-center gap-2 font-serif text-lg font-bold">
-              <Umbrella className="h-5 w-5 text-[#B84A69]" />
-              <span>Kasa Shop</span>
-            </div>
+            <Link to="/" className="inline-block" aria-label="Kasa Shop">
+              <img
+                src="/logo.png"
+                alt="Kasa Shop — Che chở cho bạn"
+                className="h-10 w-auto object-contain"
+              />
+            </Link>
             <p className="mt-2 text-sm leading-relaxed text-[#5C4750]">
               Cửa hàng chuyên biệt các dòng ô gấp gọn, ô cán dài cổ điển, ô
               chống nắng tia UV và ô nghệ thuật kiểu Nhật.

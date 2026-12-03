@@ -2,7 +2,11 @@ import { Link } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import type { ProductWithCategory } from '../types';
-import { formatVND, getProductThumbnail } from '../utils/format';
+import {
+  formatVND,
+  getProductThumbnail,
+  handleProductImageError,
+} from '../utils/format';
 
 export function ProductCard({ product }: { product: ProductWithCategory }) {
   const { addToCart } = useCart();
@@ -18,9 +22,7 @@ export function ProductCard({ product }: { product: ProductWithCategory }) {
         <img
           src={thumb}
           alt={product.name}
-          onError={(e) => {
-            e.currentTarget.src = '/images/products/fallback.svg';
-          }}
+          onError={handleProductImageError}
           className="h-full w-full object-cover"
         />
         <span className="absolute top-3 left-3 rounded-full border border-[#F0CFA0] bg-[#FFE8C4]/95 px-2.5 py-0.5 text-xs font-medium text-[#2D1E24]">

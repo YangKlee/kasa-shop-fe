@@ -18,6 +18,7 @@ import type { AdminDashboardSummary, OrderStatus } from '../../types';
 import {
   formatDateTime,
   formatVND,
+  handleProductImageError,
   ORDER_STATUS_META,
   PAYMENT_STATUS_META,
   resolveMediaUrl,
@@ -418,10 +419,7 @@ export function AdminDashboardPage() {
                         <img
                           src={resolveMediaUrl(product.thumbnailUrl)}
                           alt={product.name}
-                          onError={(e) => {
-                            e.currentTarget.src =
-                              '/images/products/fallback.svg';
-                          }}
+                          onError={handleProductImageError}
                           className="h-11 w-11 shrink-0 rounded-lg border border-[#F0CFA0] bg-[#FFF4DE] object-cover"
                         />
                         <div className="min-w-0">

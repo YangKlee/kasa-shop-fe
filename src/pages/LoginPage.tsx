@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogIn, Umbrella } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -46,9 +46,11 @@ export function LoginPage() {
     <div className="mx-auto max-w-md px-4 py-12">
       <div className="kasa-card p-6 sm:p-8">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFCED8]">
-            <Umbrella className="h-6 w-6 text-[#2D1E24]" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Kasa Shop"
+            className="mx-auto mb-3 h-11 w-auto object-contain"
+          />
           <h1 className="font-serif text-2xl font-bold">Đăng nhập Kasa Shop</h1>
           <p className="mt-1 text-sm text-[#5C4750]">
             Đăng nhập để đặt hàng, thanh toán và theo dõi lịch sử đơn hàng

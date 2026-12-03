@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <rect width="600" height="600" rx="32" fill="#FFF4DE"/>
+  <rect x="32" y="32" width="536" height="536" rx="24" fill="#FFFDF8" stroke="#EFA8B8" stroke-width="3" stroke-dasharray="10 10"/>
+  <circle cx="300" cy="240" r="112" fill="#FFDDDD" opacity="0.6"/>
+  <g transform="translate(190, 145)">
+    <rect x="0" y="0" width="220" height="170" rx="18" fill="#FFF4DE" stroke="#B84A69" stroke-width="8"/>
+    <circle cx="62" cy="54" r="18" fill="#EFA8B8"/>
+    <path d="M20 144 L86 78 L132 122 L164 90 L200 144 Z" fill="#F3D4DA" stroke="#B84A69" stroke-width="6" stroke-linejoin="round"/>
+    <line x1="-14" y1="184" x2="234" y2="-14" stroke="#B84A69" stroke-width="12" stroke-linecap="round"/>
+    <line x1="-14" y1="184" x2="234" y2="-14" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+  </g>
+  <text x="300" y="422" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="800" letter-spacing="5" fill="#B84A69">NO IMAGE</text>
+  <text x="300" y="464" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="500" fill="#5C4750">Chưa có ảnh sản phẩm</text>
+</svg>

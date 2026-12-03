@@ -22,7 +22,12 @@ import type {
   Pagination,
   ProductWithCategory,
 } from '../../types';
-import { formatVND, getProductThumbnail, resolveMediaUrl } from '../../utils/format';
+import {
+  formatVND,
+  getProductThumbnail,
+  handleProductImageError,
+  resolveMediaUrl,
+} from '../../utils/format';
 
 type TabMode = 'products' | 'categories';
 
@@ -549,10 +554,7 @@ export function AdminGoodsPage() {
                           <img
                             src={getProductThumbnail(p.images)}
                             alt={p.name}
-                            onError={(e) => {
-                              e.currentTarget.src =
-                                '/images/products/fallback.svg';
-                            }}
+                            onError={handleProductImageError}
                             className="h-12 w-12 shrink-0 rounded-lg border border-[#F0CFA0] bg-[#FFF4DE] object-cover"
                           />
                           <div>
@@ -1148,10 +1150,7 @@ export function AdminGoodsPage() {
                         <img
                           src={resolveMediaUrl(img.imageUrl)}
                           alt={`Ảnh ${idx + 1}`}
-                          onError={(e) => {
-                            e.currentTarget.src =
-                              '/images/products/fallback.svg';
-                          }}
+                          onError={handleProductImageError}
                           className="h-12 w-12 shrink-0 rounded-lg border border-[#F0CFA0] object-cover"
                         />
                         <div className="min-w-0 flex-1">

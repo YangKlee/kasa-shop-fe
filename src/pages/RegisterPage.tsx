@@ -49,6 +49,11 @@ export function RegisterPage() {
     <div className="mx-auto max-w-md px-4 py-12">
       <div className="kasa-card p-6 sm:p-8">
         <div className="mb-6 text-center">
+          <img
+            src="/logo.png"
+            alt="Kasa Shop"
+            className="mx-auto mb-3 h-11 w-auto object-contain"
+          />
           <h1 className="font-serif text-2xl font-bold">
             Đăng ký tài khoản Kasa Shop
           </h1>

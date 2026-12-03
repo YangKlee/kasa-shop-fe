@@ -13,6 +13,7 @@ import type { Order, OrderStatus } from '../types';
 import {
   formatDateTime,
   formatVND,
+  handleProductImageError,
   ORDER_STATUS_META,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_META,
@@ -320,9 +321,7 @@ export function OrdersPage() {
                     <img
                       src={resolveMediaUrl(item.thumbnailSnapshot)}
                       alt={item.productNameSnapshot}
-                      onError={(e) => {
-                        e.currentTarget.src = '/images/products/fallback.svg';
-                      }}
+                      onError={handleProductImageError}
                       className="h-12 w-12 rounded-lg border border-[#F0CFA0] bg-[#FFF4DE] object-cover"
                     />
                     <div>

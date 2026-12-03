@@ -14,6 +14,7 @@ import type { ProductWithCategory } from '../types';
 import {
   formatVND,
   getProductThumbnail,
+  handleProductImageError,
   resolveMediaUrl,
 } from '../utils/format';
 
@@ -115,9 +116,7 @@ export function ProductDetailPage() {
             <img
               src={selectedImage || getProductThumbnail(product.images)}
               alt={product.name}
-              onError={(e) => {
-                e.currentTarget.src = '/images/products/fallback.svg';
-              }}
+              onError={handleProductImageError}
               className="h-full w-full object-cover"
             />
           </div>
@@ -139,9 +138,7 @@ export function ProductDetailPage() {
                     <img
                       src={resolved}
                       alt={`${product.name} góc ${idx + 1}`}
-                      onError={(e) => {
-                        e.currentTarget.src = '/images/products/fallback.svg';
-                      }}
+                      onError={handleProductImageError}
                       className="h-full w-full object-cover"
                     />
                   </button>
