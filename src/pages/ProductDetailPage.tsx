@@ -13,6 +13,7 @@ import { getProductBySlug } from '../services/catalogService';
 import type { ProductWithCategory } from '../types';
 import {
   formatVND,
+  getProductColorMeta,
   getProductThumbnail,
   handleProductImageError,
   resolveMediaUrl,
@@ -98,6 +99,7 @@ export function ProductDetailPage() {
   }
 
   const outOfStock = product.stock <= 0;
+  const colorMeta = getProductColorMeta(product.color);
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6">
@@ -194,7 +196,14 @@ export function ProductDetailPage() {
             <dl className="grid grid-cols-1 gap-y-2 text-sm sm:grid-cols-2 sm:gap-x-4">
               <div>
                 <dt className="text-xs text-[#5C4750]">Màu sắc</dt>
-                <dd className="font-medium">{product.color}</dd>
+                <dd className="mt-0.5 flex items-center gap-2 font-medium">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-[#2D1E24]/25"
+                    style={{ background: colorMeta.swatchBackground }}
+                  />
+                  <span>{colorMeta.label}</span>
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-[#5C4750]">Trọng lượng</dt>

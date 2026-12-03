@@ -8,6 +8,7 @@ import type {
   Pagination,
   PaymentMethod,
   PaymentStatus,
+  ProductColor,
   ProductWithCategory,
   UserRole,
   UserStatus,
@@ -37,7 +38,7 @@ export interface ProductPayload {
   price: number;
   stock: number;
   description: string;
-  color: string;
+  color: ProductColor;
   canopyMaterial: string;
   frameMaterial: string;
   dimensions: string;
@@ -116,6 +117,7 @@ export async function deleteCategory(id: string): Promise<{
 export async function listProducts(params?: {
   keyword?: string;
   categoryId?: string;
+  color?: ProductColor;
   status?: 'ALL' | CatalogStatus;
   page?: number;
   limit?: number;
@@ -123,6 +125,7 @@ export async function listProducts(params?: {
   const sp = new URLSearchParams();
   if (params?.keyword?.trim()) sp.set('keyword', params.keyword.trim());
   if (params?.categoryId) sp.set('categoryId', params.categoryId);
+  if (params?.color) sp.set('color', params.color);
   if (params?.status && params.status !== 'ALL') sp.set('status', params.status);
   if (params?.page) sp.set('page', String(params.page));
   if (params?.limit) sp.set('limit', String(params.limit));

@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import type { ProductWithCategory } from '../types';
 import {
   formatVND,
+  getProductColorMeta,
   getProductThumbnail,
   handleProductImageError,
 } from '../utils/format';
@@ -11,6 +12,7 @@ import {
 export function ProductCard({ product }: { product: ProductWithCategory }) {
   const { addToCart } = useCart();
   const thumb = getProductThumbnail(product.images);
+  const colorMeta = getProductColorMeta(product.color);
   const outOfStock = product.stock <= 0;
 
   return (
@@ -42,6 +44,14 @@ export function ProductCard({ product }: { product: ProductWithCategory }) {
         >
           {product.name}
         </Link>
+        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#5C4750]">
+          <span
+            aria-hidden="true"
+            className="inline-block h-3 w-3 shrink-0 rounded-full border border-[#2D1E24]/25"
+            style={{ background: colorMeta.swatchBackground }}
+          />
+          <span>Màu: {colorMeta.label}</span>
+        </div>
         <p className="mt-1 line-clamp-2 flex-1 text-xs leading-relaxed text-[#5C4750]">
           {product.description}
         </p>

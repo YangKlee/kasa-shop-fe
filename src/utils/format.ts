@@ -2,6 +2,7 @@ import type {
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
+  ProductColor,
   ProductImage,
 } from '../types';
 
@@ -54,6 +55,56 @@ export function getProductThumbnail(images?: ProductImage[]): string {
   const sorted = [...images].sort((a, b) => a.sortOrder - b.sortOrder);
   const thumb = sorted.find((img) => img.isThumbnail);
   return resolveMediaUrl(thumb?.imageUrl ?? sorted[0].imageUrl);
+}
+
+export interface ProductColorMeta {
+  label: string;
+  swatchBackground: string;
+  isLight?: boolean;
+}
+
+export const PRODUCT_COLOR_META: Record<ProductColor, ProductColorMeta> = {
+  BLACK: { label: 'Đen', swatchBackground: '#1F1F23' },
+  WHITE: { label: 'Trắng', swatchBackground: '#FFFFFF', isLight: true },
+  PINK: { label: 'Hồng', swatchBackground: '#F49BB4' },
+  RED: { label: 'Đỏ', swatchBackground: '#D93848' },
+  BLUE: { label: 'Xanh dương', swatchBackground: '#3B82F6' },
+  NAVY: { label: 'Xanh navy', swatchBackground: '#1E3A5F' },
+  GREEN: { label: 'Xanh lá', swatchBackground: '#2F855A' },
+  YELLOW: { label: 'Vàng', swatchBackground: '#F2C94C', isLight: true },
+  BEIGE: { label: 'Be / Kem', swatchBackground: '#E8D5B7', isLight: true },
+  GRAY: { label: 'Xám', swatchBackground: '#8E949E' },
+  PURPLE: { label: 'Tím', swatchBackground: '#8B5CF6' },
+  BROWN: { label: 'Nâu', swatchBackground: '#8B5A2B' },
+  TRANSPARENT: {
+    label: 'Trong suốt',
+    swatchBackground:
+      'repeating-conic-gradient(#cbd5e1 0% 25%, #ffffff 0% 50%) 50% / 8px 8px',
+    isLight: true,
+  },
+  MULTICOLOR: {
+    label: 'Nhiều màu',
+    swatchBackground:
+      'conic-gradient(#EF4444, #F59E0B, #10B981, #3B82F6, #8B5CF6, #EC4899, #EF4444)',
+  },
+};
+
+export const PRODUCT_COLOR_OPTIONS: Array<
+  { value: ProductColor } & ProductColorMeta
+> = (Object.keys(PRODUCT_COLOR_META) as ProductColor[]).map((value) => ({
+  value,
+  ...PRODUCT_COLOR_META[value],
+}));
+
+export function getProductColorMeta(color?: string | null): ProductColorMeta {
+  if (color && color in PRODUCT_COLOR_META) {
+    return PRODUCT_COLOR_META[color as ProductColor];
+  }
+  return {
+    label: color || 'Chưa rõ',
+    swatchBackground: '#E5E7EB',
+    isLight: true,
+  };
 }
 
 export const ORDER_STATUS_META: Record<

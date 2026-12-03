@@ -20,12 +20,15 @@ import type {
   AdminCategory,
   CatalogStatus,
   Pagination,
+  ProductColor,
   ProductWithCategory,
 } from '../../types';
 import {
   formatVND,
+  getProductColorMeta,
   getProductThumbnail,
   handleProductImageError,
+  PRODUCT_COLOR_OPTIONS,
   resolveMediaUrl,
 } from '../../utils/format';
 
@@ -43,7 +46,7 @@ interface ProductFormState {
   price: string;
   stock: string;
   description: string;
-  color: string;
+  color: ProductColor;
   canopyMaterial: string;
   frameMaterial: string;
   dimensions: string;
@@ -64,7 +67,7 @@ const EMPTY_PROD_FORM: ProductFormState = {
   price: '',
   stock: '0',
   description: '',
-  color: '',
+  color: 'BLACK',
   canopyMaterial: '',
   frameMaterial: '',
   dimensions: '',
@@ -359,7 +362,7 @@ export function AdminGoodsPage() {
         price: Number(prodForm.price),
         stock: Number(prodForm.stock),
         description: prodForm.description.trim(),
-        color: prodForm.color.trim(),
+        color: prodForm.color,
         canopyMaterial: prodForm.canopyMaterial.trim(),
         frameMaterial: prodForm.frameMaterial.trim(),
         dimensions: prodForm.dimensions.trim(),
@@ -561,9 +564,24 @@ export function AdminGoodsPage() {
                             <p className="font-semibold text-[#2D1E24]">
                               {p.name}
                             </p>
-                            <p className="text-xs text-[#5C4750]">
-                              SKU: <span className="font-mono break-all">{p.skuCode}</span> • {p.images.length} ảnh
-                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#5C4750]">
+                              <span>
+                                SKU: <span className="font-mono break-all">{p.skuCode}</span>
+                              </span>
+                              <span>•</span>
+                              <span className="inline-flex items-center gap-1">
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-full border border-[#2D1E24]/25"
+                                  style={{
+                                    background: getProductColorMeta(p.color)
+                                      .swatchBackground,
+                                  }}
+                                />
+                                {getProductColorMeta(p.color).label}
+                              </span>
+                              <span>•</span>
+                              <span>{p.images.length} ảnh</span>
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -1021,15 +1039,34 @@ export function AdminGoodsPage() {
                   <label className="mb-1 block text-xs font-semibold">
                     Màu sắc *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.color}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, color: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                  />
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-7 w-7 shrink-0 rounded-full border border-[#2D1E24]/25 shadow-2xs"
+                      style={{
+                        background: getProductColorMeta(prodForm.color)
+                          .swatchBackground,
+                      }}
+                    />
+                    <select
+                      required
+                      aria-label="Màu sắc"
+                      value={prodForm.color}
+                      onChange={(e) =>
+                        setProdForm({
+                          ...prodForm,
+                          color: e.target.value as ProductColor,
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
+                    >
+                      {PRODUCT_COLOR_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold">

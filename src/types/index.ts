@@ -4,6 +4,22 @@ export type UserStatus = 'ACTIVE' | 'LOCKED';
 
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE';
 
+export type ProductColor =
+  | 'BLACK'
+  | 'WHITE'
+  | 'PINK'
+  | 'RED'
+  | 'BLUE'
+  | 'NAVY'
+  | 'GREEN'
+  | 'YELLOW'
+  | 'BEIGE'
+  | 'GRAY'
+  | 'PURPLE'
+  | 'BROWN'
+  | 'TRANSPARENT'
+  | 'MULTICOLOR';
+
 export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
@@ -74,7 +90,7 @@ export interface Product {
   price: number;
   stock: number;
   description: string;
-  color: string;
+  color: ProductColor;
   canopyMaterial: string;
   frameMaterial: string;
   dimensions: string;
