@@ -2,6 +2,7 @@ node_modules/
 coverage/
 tsconfig.tsbuildinfo
 .env
+.env.development
 *.local
 *.log
 .DS_Store

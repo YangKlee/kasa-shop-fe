@@ -15,11 +15,11 @@
 ## Khởi chạy cục bộ
 
 1. Khởi chạy Backend `kasa-shop-be` (cổng mặc định `http://localhost:4000`).
-2. Cấu hình tệp `.env` từ `.env.example`:
+2. Cấu hình tệp `.env` từ `.env.example` (hoặc tạo `.env.development` cho môi trường dev — đã được `.gitignore` bỏ qua):
    ```bash
    cp .env.example .env
    ```
-   Mặc định `VITE_API_URL=http://localhost:4000/api/v1`.
+   Mặc định `VITE_API_URL=http://localhost:4000/api/v1`. Khi chạy `npm run dev`, Vite sẽ tự ưu tiên nạp biến từ `.env.development`, còn `npm run build` tiếp tục dùng `.env`.
 3. Cài đặt và chạy dev server:
    ```bash
    npm install
