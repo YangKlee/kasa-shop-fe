@@ -3,7 +3,10 @@ import type { CartView, ProductWithCategory } from '../../types';
 import {
   API_ORIGIN,
   formatVND,
+  getProductColorMeta,
   getProductThumbnail,
+  NO_IMAGE_PLACEHOLDER,
+  PRODUCT_COLOR_OPTIONS,
   resolveMediaUrl,
 } from '../../utils/format';
 import {
@@ -15,6 +18,7 @@ import {
 } from '../api';
 import * as adminService from '../adminService';
 import * as cartService from '../cartService';
+import * as catalogService from '../catalogService';
 import { calculateTotals } from '../orderService';
 
 function makeMockProduct(
@@ -67,10 +71,12 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     expect(Object.keys(seedFiles)).toHaveLength(0);
   });
 
-  it('formats VND currency and resolves uploaded, external, and fallback media URLs', () => {
+  it('formats VND currency and resolves uploaded, external, and no-image fallback media URLs', () => {
     expect(formatVND(350_000)).toBe('350.000 ₫');
-    expect(resolveMediaUrl('')).toBe('/images/products/fallback.svg');
-    expect(resolveMediaUrl(null)).toBe('/images/products/fallback.svg');
+    expect(NO_IMAGE_PLACEHOLDER).toBe('/images/products/no-image.svg');
+    expect(resolveMediaUrl('')).toBe('/images/products/no-image.svg');
+    expect(resolveMediaUrl(null)).toBe('/images/products/no-image.svg');
+    expect(getProductThumbnail([])).toBe('/images/products/no-image.svg');
     expect(resolveMediaUrl('/uploads/products/abc.jpg')).toBe(
       `${API_ORIGIN}/uploads/products/abc.jpg`,
     );
@@ -474,5 +480,48 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
       expect(body).not.toHaveProperty('skuCode');
       expect(body).not.toHaveProperty('slug');
     }
+  });
+
+  it('provides 14 ProductColor options with metadata and serializes catalog color/price filters cleanly', async () => {
+    expect(PRODUCT_COLOR_OPTIONS).toHaveLength(14);
+    expect(getProductColorMeta('PINK')).toEqual({
+      label: 'Hồng',
+      swatchBackground: '#F49BB4',
+    });
+    expect(getProductColorMeta(undefined).label).toBe('Chưa rõ');
+
+    const mockResult = {
+      items: [makeMockProduct({ color: 'PINK' })],
+      pagination: { page: 1, limit: 12, totalItems: 1, totalPages: 1 },
+      priceRange: { min: 0, max: 1_200_000 },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ success: true, message: 'OK', data: mockResult }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await catalogService.queryProducts({
+      categorySlug: 'o-gap-gon',
+      colors: ['BLACK', 'PINK'],
+      minPrice: 100_000,
+      maxPrice: 500_000,
+      sort: 'price_asc',
+    });
+
+    expect(res.priceRange).toEqual({ min: 0, max: 1_200_000 });
+    expect(res.items).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const requestedUrl = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(requestedUrl.pathname).toMatch(/\/products$/);
+    expect(requestedUrl.searchParams.get('category')).toBe('o-gap-gon');
+    expect(requestedUrl.searchParams.get('colors')).toBe('BLACK,PINK');
+    expect(requestedUrl.searchParams.get('minPrice')).toBe('100000');
+    expect(requestedUrl.searchParams.get('maxPrice')).toBe('500000');
+    expect(requestedUrl.searchParams.get('sort')).toBe('price_asc');
   });
 });
