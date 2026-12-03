@@ -1,6 +1,7 @@
 import type {
   CategoryWithCount,
   Pagination,
+  ProductColor,
   ProductWithCategory,
 } from '../types';
 import { apiRequest } from './api';
@@ -8,6 +9,7 @@ import { apiRequest } from './api';
 export interface ProductQueryParams {
   keyword?: string;
   categorySlug?: string;
+  colors?: ProductColor[];
   minPrice?: number;
   maxPrice?: number;
   sort?: 'newest' | 'price_asc' | 'price_desc';
@@ -18,6 +20,10 @@ export interface ProductQueryParams {
 export interface ProductQueryResult {
   items: ProductWithCategory[];
   pagination: Pagination;
+  priceRange: {
+    min: number;
+    max: number;
+  };
 }
 
 export interface ProductDetailResult {
@@ -38,6 +44,9 @@ export async function queryProducts(
   const sp = new URLSearchParams();
   if (params.keyword?.trim()) sp.set('keyword', params.keyword.trim());
   if (params.categorySlug?.trim()) sp.set('category', params.categorySlug.trim());
+  if (params.colors && params.colors.length > 0) {
+    sp.set('colors', params.colors.join(','));
+  }
   if (params.minPrice !== undefined && !Number.isNaN(params.minPrice)) {
     sp.set('minPrice', String(params.minPrice));
   }
