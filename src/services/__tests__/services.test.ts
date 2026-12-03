@@ -355,4 +355,124 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     const sentBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
     expect(sentBody.confirmPassword).toBe('Password1');
   });
+
+  it('omits code, skuCode, and slug when creating or updating categories and products', async () => {
+    setStoredTokens('admin-access', 'admin-refresh');
+
+    const generatedCat = {
+      id: 'cat-guid-1',
+      code: '550E8400-E29B-41D4-A716-446655440000',
+      name: 'Ô Gấp Gọn',
+      slug: 'o-gap-gon',
+      description: 'Danh mục ô gấp gọn',
+      status: 'ACTIVE' as const,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      _count: { products: 0 },
+    };
+
+    const updatedCat = {
+      ...generatedCat,
+      name: 'Ô Gấp Gọn Cao Cấp',
+      slug: 'o-gap-gon-cao-cap',
+    };
+
+    const generatedProd = makeMockProduct({
+      id: 'prod-guid-1',
+      skuCode: '6BA7B810-9DAD-41D1-80B4-00C04FD430C8',
+      name: 'Ô Hoa Anh Đào',
+      slug: 'o-hoa-anh-dao',
+    });
+
+    const updatedProd = {
+      ...generatedProd,
+      price: 320_000,
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'Created', data: generatedCat }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'Updated', data: updatedCat }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'Created', data: generatedProd }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: true, message: 'Updated', data: updatedProd }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const createdCategory = await adminService.createCategory({
+      name: 'Ô Gấp Gọn',
+      description: 'Danh mục ô gấp gọn',
+      status: 'ACTIVE',
+    });
+    expect(createdCategory.code).toBe('550E8400-E29B-41D4-A716-446655440000');
+    expect(createdCategory.slug).toBe('o-gap-gon');
+
+    const patchedCategory = await adminService.updateCategory('cat-guid-1', {
+      name: 'Ô Gấp Gọn Cao Cấp',
+      description: 'Danh mục ô gấp gọn',
+      status: 'ACTIVE',
+    });
+    expect(patchedCategory.slug).toBe('o-gap-gon-cao-cap');
+
+    const createdProduct = await adminService.createProduct({
+      categoryId: 'cat-guid-1',
+      name: 'Ô Hoa Anh Đào',
+      price: 250_000,
+      stock: 4,
+      description: 'Ô thử nghiệm',
+      color: 'Hồng phấn',
+      canopyMaterial: 'Pongee 210T',
+      frameMaterial: 'Nhôm',
+      dimensions: '98cm',
+      weightGrams: 300,
+      status: 'ACTIVE',
+      images: [],
+    });
+    expect(createdProduct.skuCode).toBe('6BA7B810-9DAD-41D1-80B4-00C04FD430C8');
+    expect(createdProduct.slug).toBe('o-hoa-anh-dao');
+
+    const patchedProduct = await adminService.updateProduct('prod-guid-1', {
+      price: 320_000,
+    });
+    expect(patchedProduct.price).toBe(320_000);
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/admin\/categories$/);
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('POST');
+    expect(String(fetchMock.mock.calls[1][0])).toMatch(
+      /\/admin\/categories\/cat-guid-1$/,
+    );
+    expect(fetchMock.mock.calls[1][1]?.method).toBe('PATCH');
+    expect(String(fetchMock.mock.calls[2][0])).toMatch(/\/admin\/products$/);
+    expect(fetchMock.mock.calls[2][1]?.method).toBe('POST');
+    expect(String(fetchMock.mock.calls[3][0])).toMatch(
+      /\/admin\/products\/prod-guid-1$/,
+    );
+    expect(fetchMock.mock.calls[3][1]?.method).toBe('PATCH');
+
+    for (const call of fetchMock.mock.calls) {
+      const body = JSON.parse(String(call[1]?.body));
+      expect(body).not.toHaveProperty('code');
+      expect(body).not.toHaveProperty('skuCode');
+      expect(body).not.toHaveProperty('slug');
+    }
+  });
 });
