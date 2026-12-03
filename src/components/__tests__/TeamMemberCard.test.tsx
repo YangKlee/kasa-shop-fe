@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { AboutPage } from '../../pages/AboutPage';
 import {
   getVietnameseInitials,
   KASA_TEAM_MEMBERS,
@@ -62,6 +64,30 @@ describe('TeamMemberCard & KASA_TEAM_MEMBERS', () => {
       expect(html).toContain('ĐN');
       expect(html).toContain('Thành viên Kasa Shop');
       expect(html).not.toContain('Chủ trang web');
+    });
+  });
+
+  describe('AboutPage rendering', () => {
+    it('renders all 10 team members, owner info, and Quy Nhơn Nam address', () => {
+      const html = renderToStaticMarkup(
+        <MemoryRouter>
+          <AboutPage />
+        </MemoryRouter>,
+      );
+
+      expect(html).toContain('Danh sách thành viên');
+      for (const member of KASA_TEAM_MEMBERS) {
+        expect(html).toContain(member.fullName);
+      }
+
+      expect(html).toContain('Chủ trang web và liên hệ');
+      expect(html).toContain('Người sở hữu:');
+      expect(html).toContain('Phan Ngọc Mai');
+      expect(html).toContain('Địa chỉ: Quy Nhơn Nam, Gia Lai');
+      expect(html).toContain('Hotline tư vấn: 0912 345 678');
+      expect(html).toContain('Email: support@kasashop.vn');
+      expect(html).not.toContain('128 Nguyễn Trãi');
+      expect(html).not.toContain('Hà Nội');
     });
   });
 });

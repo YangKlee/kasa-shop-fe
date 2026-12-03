@@ -323,7 +323,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               Liên hệ & Chính sách
             </h3>
             <ul className="mt-3 space-y-1.5 text-sm text-[#5C4750]">
-              <li>128 Nguyễn Trãi, Thanh Xuân, Hà Nội</li>
+              <li>Người sở hữu: Phan Ngọc Mai</li>
+              <li>Địa chỉ: Quy Nhơn Nam, Gia Lai</li>
               <li>Hotline: 0912 345 678 (08:30 – 21:00)</li>
               <li>Email: support@kasashop.vn</li>
               <li className="font-semibold text-[#2D1E24]">

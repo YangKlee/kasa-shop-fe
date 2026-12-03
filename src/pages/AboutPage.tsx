@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom';
-import { Award, HeartHandshake, MapPin, Phone, Mail, Clock } from 'lucide-react';
+import {
+  Award,
+  HeartHandshake,
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  UserCheck,
+} from 'lucide-react';
 import { KASA_TEAM_MEMBERS, TeamMemberCard } from '../components/TeamMemberCard';
 
 export function AboutPage() {
@@ -102,14 +110,21 @@ export function AboutPage() {
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
             <h2 className="font-serif text-2xl font-bold">
-              Thông tin liên hệ cửa hàng
+              Chủ trang web và liên hệ
             </h2>
             <div className="mt-4 space-y-2.5 text-sm text-[#5C4750]">
               <p className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 text-[#B84A69]" />
+                <UserCheck className="h-4 w-4 text-[#B84A69]" />
                 <span>
-                  128 Nguyễn Trãi, Phường Thượng Đình, Quận Thanh Xuân, Hà Nội
+                  Người sở hữu:{' '}
+                  <strong className="font-semibold text-[#2D1E24]">
+                    Phan Ngọc Mai
+                  </strong>
                 </span>
+              </p>
+              <p className="flex items-center gap-2.5">
+                <MapPin className="h-4 w-4 text-[#B84A69]" />
+                <span>Địa chỉ: Quy Nhơn Nam, Gia Lai</span>
               </p>
               <p className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 text-[#B84A69]" />
