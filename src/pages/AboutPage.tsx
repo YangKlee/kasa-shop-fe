@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Award, HeartHandshake, MapPin, Phone, Mail, Clock } from 'lucide-react';
+import { KASA_TEAM_MEMBERS, TeamMemberCard } from '../components/TeamMemberCard';
 
 export function AboutPage() {
   return (
@@ -73,6 +74,26 @@ export function AboutPage() {
               chóng. Miễn phí vận chuyển toàn quốc cho đơn từ 500.000 ₫.
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Team Members */}
+      <section>
+        <h2 className="font-serif text-2xl font-bold sm:text-3xl">
+          Danh sách thành viên
+        </h2>
+        <p className="mt-1.5 text-sm text-[#5C4750]">
+          Đội ngũ cùng xây dựng và vận hành Kasa Shop.
+        </p>
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {KASA_TEAM_MEMBERS.map((member, idx) => (
+            <TeamMemberCard
+              key={member.fullName}
+              fullName={member.fullName}
+              index={idx}
+              isOwner={member.isOwner}
+            />
+          ))}
         </div>
       </section>
 
