@@ -7,13 +7,21 @@ import {
   queryProducts,
 } from '../services/catalogService';
 import type {
+  CanopyMaterial,
   CategoryWithCount,
+  FrameMaterial,
   Pagination,
   ProductColor,
   ProductWithCategory,
 } from '../types';
 import {
+  CANOPY_MATERIAL_META,
+  CANOPY_MATERIAL_OPTIONS,
   formatVND,
+  FRAME_MATERIAL_META,
+  FRAME_MATERIAL_OPTIONS,
+  getCanopyMaterialLabel,
+  getFrameMaterialLabel,
   getProductColorMeta,
   PRODUCT_COLOR_META,
   PRODUCT_COLOR_OPTIONS,
@@ -22,18 +30,76 @@ import {
 const DEFAULT_PRICE_CEILING = 1_000_000;
 const PRICE_STEP = 10_000;
 
-function parseColorsParam(
-  colorsRaw: string | null,
-  singleColorRaw: string | null,
-): ProductColor[] {
+function parseEnumArrayParam<T extends string>(
+  multiRaw: string | null,
+  singleRaw: string | null,
+  validMeta: Record<T, unknown>,
+): T[] {
   const tokens = [
-    ...(colorsRaw ? colorsRaw.split(',') : []),
-    ...(singleColorRaw ? [singleColorRaw] : []),
+    ...(multiRaw ? multiRaw.split(',') : []),
+    ...(singleRaw ? [singleRaw] : []),
   ]
     .map((item) => item.trim().toUpperCase())
-    .filter((item): item is ProductColor => item in PRODUCT_COLOR_META);
+    .filter((item): item is T => item in validMeta);
 
   return Array.from(new Set(tokens));
+}
+
+function toggleArrayItem<T extends string>(prev: T[], value: T): T[] {
+  return prev.includes(value)
+    ? prev.filter((item) => item !== value)
+    : [...prev, value];
+}
+
+function MaterialFilterGroup<T extends string>({
+  title,
+  hint,
+  options,
+  selectedValues,
+  onToggle,
+}: {
+  title: string;
+  hint: string;
+  options: Array<{ value: T; label: string }>;
+  selectedValues: T[];
+  onToggle: (value: T) => void;
+}) {
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div>
+          <span className="block text-sm font-bold text-[#2D1E24]">{title}</span>
+          <span className="text-[11px] text-[#5C4750]">{hint}</span>
+        </div>
+        {selectedValues.length > 0 && (
+          <span className="shrink-0 text-xs font-medium text-[#B84A69]">
+            Đã chọn {selectedValues.length}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {options.map((opt) => {
+          const selected = selectedValues.includes(opt.value);
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onToggle(opt.value)}
+              aria-pressed={selected}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                selected
+                  ? 'border-[#B84A69] bg-[#FFCED8] font-semibold text-[#2D1E24]'
+                  : 'border-[#F0CFA0] bg-[#FFF4DE]/60 text-[#5C4750] hover:bg-[#FFDDDD]'
+              }`}
+            >
+              <span>{opt.label}</span>
+              {selected && <Check className="h-3.5 w-3.5 text-[#B84A69]" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export function ProductsPage() {
@@ -43,6 +109,10 @@ export function ProductsPage() {
   const categoryParam = searchParams.get('category') ?? '';
   const colorsRawParam = searchParams.get('colors') ?? '';
   const singleColorRawParam = searchParams.get('color') ?? '';
+  const canopyRawParam = searchParams.get('canopyMaterials') ?? '';
+  const singleCanopyRawParam = searchParams.get('canopyMaterial') ?? '';
+  const frameRawParam = searchParams.get('frameMaterials') ?? '';
+  const singleFrameRawParam = searchParams.get('frameMaterial') ?? '';
   const minPriceParam = searchParams.get('minPrice') ?? '';
   const maxPriceParam = searchParams.get('maxPrice') ?? '';
   const sortParam =
@@ -51,10 +121,37 @@ export function ProductsPage() {
   const pageParam = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
 
   const colorsParam = useMemo(
-    () => parseColorsParam(colorsRawParam, singleColorRawParam),
+    () =>
+      parseEnumArrayParam(
+        colorsRawParam,
+        singleColorRawParam,
+        PRODUCT_COLOR_META,
+      ),
     [colorsRawParam, singleColorRawParam],
   );
   const colorsKey = colorsParam.join(',');
+
+  const canopyMaterialsParam = useMemo(
+    () =>
+      parseEnumArrayParam(
+        canopyRawParam,
+        singleCanopyRawParam,
+        CANOPY_MATERIAL_META,
+      ),
+    [canopyRawParam, singleCanopyRawParam],
+  );
+  const canopyMaterialsKey = canopyMaterialsParam.join(',');
+
+  const frameMaterialsParam = useMemo(
+    () =>
+      parseEnumArrayParam(
+        frameRawParam,
+        singleFrameRawParam,
+        FRAME_MATERIAL_META,
+      ),
+    [frameRawParam, singleFrameRawParam],
+  );
+  const frameMaterialsKey = frameMaterialsParam.join(',');
 
   const [keywordInput, setKeywordInput] = useState(keywordParam);
   const [priceCeiling, setPriceCeiling] = useState(DEFAULT_PRICE_CEILING);
@@ -63,6 +160,12 @@ export function ProductsPage() {
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [draftCategory, setDraftCategory] = useState('');
   const [draftColors, setDraftColors] = useState<ProductColor[]>([]);
+  const [draftCanopyMaterials, setDraftCanopyMaterials] = useState<
+    CanopyMaterial[]
+  >([]);
+  const [draftFrameMaterials, setDraftFrameMaterials] = useState<
+    FrameMaterial[]
+  >([]);
   const [draftMinPrice, setDraftMinPrice] = useState(0);
   const [draftMaxPrice, setDraftMaxPrice] = useState(DEFAULT_PRICE_CEILING);
 
@@ -115,6 +218,8 @@ export function ProductsPage() {
       keyword: keywordParam,
       categorySlug: categoryParam,
       colors: colorsParam,
+      canopyMaterials: canopyMaterialsParam,
+      frameMaterials: frameMaterialsParam,
       minPrice: minP,
       maxPrice: maxP,
       sort: sortParam,
@@ -148,6 +253,8 @@ export function ProductsPage() {
     keywordParam,
     categoryParam,
     colorsKey,
+    canopyMaterialsKey,
+    frameMaterialsKey,
     minPriceParam,
     maxPriceParam,
     sortParam,
@@ -174,6 +281,12 @@ export function ProductsPage() {
     if ('colors' in updates) {
       next.delete('color');
     }
+    if ('canopyMaterials' in updates) {
+      next.delete('canopyMaterial');
+    }
+    if ('frameMaterials' in updates) {
+      next.delete('frameMaterial');
+    }
     if (!('page' in updates)) {
       next.set('page', '1');
     }
@@ -197,20 +310,18 @@ export function ProductsPage() {
 
     setDraftCategory(categoryParam);
     setDraftColors(colorsParam);
+    setDraftCanopyMaterials(canopyMaterialsParam);
+    setDraftFrameMaterials(frameMaterialsParam);
     setDraftMinPrice(safeMin);
     setDraftMaxPrice(safeMax);
     setFilterModalOpen(true);
   };
 
-  const toggleDraftColor = (color: ProductColor) => {
-    setDraftColors((prev) =>
-      prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color],
-    );
-  };
-
   const resetDraftFilters = () => {
     setDraftCategory('');
     setDraftColors([]);
+    setDraftCanopyMaterials([]);
+    setDraftFrameMaterials([]);
     setDraftMinPrice(0);
     setDraftMaxPrice(priceCeiling);
   };
@@ -219,6 +330,8 @@ export function ProductsPage() {
     updateParams({
       category: draftCategory,
       colors: draftColors.join(','),
+      canopyMaterials: draftCanopyMaterials.join(','),
+      frameMaterials: draftFrameMaterials.join(','),
       minPrice: draftMinPrice > 0 ? String(draftMinPrice) : '',
       maxPrice: draftMaxPrice < priceCeiling ? String(draftMaxPrice) : '',
     });
@@ -234,7 +347,11 @@ export function ProductsPage() {
     categories.find((c) => c.slug === categoryParam)?.name || categoryParam;
   const hasPriceFilter = minPriceParam !== '' || maxPriceParam !== '';
   const activePopupFilterCount =
-    (categoryParam ? 1 : 0) + colorsParam.length + (hasPriceFilter ? 1 : 0);
+    (categoryParam ? 1 : 0) +
+    colorsParam.length +
+    canopyMaterialsParam.length +
+    frameMaterialsParam.length +
+    (hasPriceFilter ? 1 : 0);
   const hasAnyFilter = Boolean(keywordParam) || activePopupFilterCount > 0;
 
   const minPercent =
@@ -251,7 +368,8 @@ export function ProductsPage() {
           Cửa hàng ô Kasa Shop
         </h1>
         <p className="mt-1 text-sm text-[#5C4750]">
-          Tìm kiếm và lọc sản phẩm theo danh mục, màu sắc và khoảng giá mong muốn
+          Tìm kiếm và lọc sản phẩm theo danh mục, màu sắc, chất liệu tán/khung và
+          khoảng giá mong muốn
         </p>
       </div>
 
@@ -381,6 +499,42 @@ export function ProductsPage() {
               </button>
             );
           })}
+
+          {canopyMaterialsParam.map((materialCode) => (
+            <button
+              key={materialCode}
+              type="button"
+              onClick={() =>
+                updateParams({
+                  canopyMaterials: canopyMaterialsParam
+                    .filter((m) => m !== materialCode)
+                    .join(','),
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#EFA8B8] bg-[#FFCED8]/60 px-3 py-1 font-medium text-[#2D1E24] hover:bg-[#FFCED8]"
+            >
+              <span>Tán: {getCanopyMaterialLabel(materialCode)}</span>
+              <X className="h-3.5 w-3.5 text-[#5C4750]" />
+            </button>
+          ))}
+
+          {frameMaterialsParam.map((materialCode) => (
+            <button
+              key={materialCode}
+              type="button"
+              onClick={() =>
+                updateParams({
+                  frameMaterials: frameMaterialsParam
+                    .filter((m) => m !== materialCode)
+                    .join(','),
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#EFA8B8] bg-[#FFCED8]/60 px-3 py-1 font-medium text-[#2D1E24] hover:bg-[#FFCED8]"
+            >
+              <span>Khung: {getFrameMaterialLabel(materialCode)}</span>
+              <X className="h-3.5 w-3.5 text-[#5C4750]" />
+            </button>
+          ))}
 
           <button
             type="button"
@@ -565,14 +719,19 @@ export function ProductsPage() {
                 </div>
               </div>
 
-              {/* Multi-select Colors */}
+              {/* Multi-select Colors (AND logic) */}
               <div>
-                <div className="mb-2.5 flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#2D1E24]">
-                    Màu sắc
-                  </span>
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <span className="block text-sm font-bold text-[#2D1E24]">
+                      Màu sắc
+                    </span>
+                    <span className="text-[11px] text-[#5C4750]">
+                      Khớp đủ tất cả màu đã chọn (AND)
+                    </span>
+                  </div>
                   {draftColors.length > 0 && (
-                    <span className="text-xs font-medium text-[#B84A69]">
+                    <span className="shrink-0 text-xs font-medium text-[#B84A69]">
                       Đã chọn {draftColors.length} màu
                     </span>
                   )}
@@ -584,7 +743,11 @@ export function ProductsPage() {
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => toggleDraftColor(opt.value)}
+                        onClick={() =>
+                          setDraftColors((prev) =>
+                            toggleArrayItem(prev, opt.value),
+                          )
+                        }
                         aria-pressed={selected}
                         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                           selected
@@ -606,6 +769,28 @@ export function ProductsPage() {
                   })}
                 </div>
               </div>
+
+              {/* Multi-select Canopy Materials (OR logic) */}
+              <MaterialFilterGroup
+                title="Chất liệu tán"
+                hint="Khớp ít nhất 1 chất liệu đã chọn"
+                options={CANOPY_MATERIAL_OPTIONS}
+                selectedValues={draftCanopyMaterials}
+                onToggle={(value) =>
+                  setDraftCanopyMaterials((prev) => toggleArrayItem(prev, value))
+                }
+              />
+
+              {/* Multi-select Frame Materials (OR logic) */}
+              <MaterialFilterGroup
+                title="Chất liệu khung"
+                hint="Khớp ít nhất 1 chất liệu đã chọn"
+                options={FRAME_MATERIAL_OPTIONS}
+                selectedValues={draftFrameMaterials}
+                onToggle={(value) =>
+                  setDraftFrameMaterials((prev) => toggleArrayItem(prev, value))
+                }
+              />
 
               {/* Category Selection */}
               <div>

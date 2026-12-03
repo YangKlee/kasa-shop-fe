@@ -1,5 +1,7 @@
 import type {
+  CanopyMaterial,
   CategoryWithCount,
+  FrameMaterial,
   Pagination,
   ProductColor,
   ProductWithCategory,
@@ -10,6 +12,8 @@ export interface ProductQueryParams {
   keyword?: string;
   categorySlug?: string;
   colors?: ProductColor[];
+  canopyMaterials?: CanopyMaterial[];
+  frameMaterials?: FrameMaterial[];
   minPrice?: number;
   maxPrice?: number;
   sort?: 'newest' | 'price_asc' | 'price_desc';
@@ -46,6 +50,12 @@ export async function queryProducts(
   if (params.categorySlug?.trim()) sp.set('category', params.categorySlug.trim());
   if (params.colors && params.colors.length > 0) {
     sp.set('colors', params.colors.join(','));
+  }
+  if (params.canopyMaterials && params.canopyMaterials.length > 0) {
+    sp.set('canopyMaterials', params.canopyMaterials.join(','));
+  }
+  if (params.frameMaterials && params.frameMaterials.length > 0) {
+    sp.set('frameMaterials', params.frameMaterials.join(','));
   }
   if (params.minPrice !== undefined && !Number.isNaN(params.minPrice)) {
     sp.set('minPrice', String(params.minPrice));
