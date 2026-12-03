@@ -27,18 +27,14 @@ import { formatVND, getProductThumbnail, resolveMediaUrl } from '../../utils/for
 type TabMode = 'products' | 'categories';
 
 interface CategoryFormState {
-  code: string;
   name: string;
-  slug: string;
   description: string;
   status: CatalogStatus;
 }
 
 interface ProductFormState {
   categoryId: string;
-  skuCode: string;
   name: string;
-  slug: string;
   price: string;
   stock: string;
   description: string;
@@ -52,18 +48,14 @@ interface ProductFormState {
 }
 
 const EMPTY_CAT_FORM: CategoryFormState = {
-  code: '',
   name: '',
-  slug: '',
   description: '',
   status: 'ACTIVE',
 };
 
 const EMPTY_PROD_FORM: ProductFormState = {
   categoryId: '',
-  skuCode: '',
   name: '',
-  slug: '',
   price: '',
   stock: '0',
   description: '',
@@ -178,9 +170,7 @@ export function AdminGoodsPage() {
   const openEditCategoryModal = (cat: AdminCategory) => {
     setEditingCat(cat);
     setCatForm({
-      code: cat.code,
       name: cat.name,
-      slug: cat.slug,
       description: cat.description,
       status: cat.status,
     });
@@ -192,9 +182,7 @@ export function AdminGoodsPage() {
     setCatSaving(true);
     try {
       const payload: adminService.CategoryPayload = {
-        code: catForm.code.trim().toUpperCase(),
         name: catForm.name.trim(),
-        ...(catForm.slug.trim() ? { slug: catForm.slug.trim() } : {}),
         description: catForm.description.trim(),
         status: catForm.status,
       };
@@ -243,9 +231,7 @@ export function AdminGoodsPage() {
     setEditingProd(prod);
     setProdForm({
       categoryId: prod.categoryId,
-      skuCode: prod.skuCode,
       name: prod.name,
-      slug: prod.slug,
       price: String(prod.price),
       stock: String(prod.stock),
       description: prod.description,
@@ -364,9 +350,7 @@ export function AdminGoodsPage() {
     try {
       const payload: adminService.ProductPayload = {
         categoryId: prodForm.categoryId,
-        skuCode: prodForm.skuCode.trim().toUpperCase(),
         name: prodForm.name.trim(),
-        ...(prodForm.slug.trim() ? { slug: prodForm.slug.trim() } : {}),
         price: Number(prodForm.price),
         stock: Number(prodForm.stock),
         description: prodForm.description.trim(),
@@ -576,7 +560,7 @@ export function AdminGoodsPage() {
                               {p.name}
                             </p>
                             <p className="text-xs text-[#5C4750]">
-                              SKU: {p.skuCode} • {p.images.length} ảnh
+                              SKU: <span className="font-mono break-all">{p.skuCode}</span> • {p.images.length} ảnh
                             </p>
                           </div>
                         </div>
@@ -720,7 +704,6 @@ export function AdminGoodsPage() {
                   <tr>
                     <th className="px-4 py-3">Mã</th>
                     <th className="px-4 py-3">Tên danh mục</th>
-                    <th className="px-4 py-3">Slug</th>
                     <th className="px-4 py-3">Số sản phẩm</th>
                     <th className="px-4 py-3">Trạng thái</th>
                     <th className="px-4 py-3 text-right">Thao tác</th>
@@ -729,7 +712,7 @@ export function AdminGoodsPage() {
                 <tbody className="divide-y divide-[#F3D4DA]">
                   {categories.map((cat) => (
                     <tr key={cat.id} className="hover:bg-[#FFF4DE]/45">
-                      <td className="px-4 py-3 font-mono text-xs font-bold">
+                      <td className="max-w-[220px] break-all px-4 py-3 font-mono text-xs font-bold">
                         {cat.code}
                       </td>
                       <td className="px-4 py-3">
@@ -737,9 +720,6 @@ export function AdminGoodsPage() {
                         <p className="line-clamp-1 text-xs text-[#5C4750]">
                           {cat.description}
                         </p>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[#5C4750]">
-                        {cat.slug}
                       </td>
                       <td className="px-4 py-3 text-xs font-semibold">
                         {cat._count?.products ?? 0}
@@ -806,19 +786,34 @@ export function AdminGoodsPage() {
             </div>
 
             <form onSubmit={handleSaveCategory} className="mt-4 space-y-3.5">
-              <div className="grid gap-3 sm:grid-cols-2">
+              {editingCat && (
                 <div>
                   <label className="mb-1 block text-xs font-semibold">
-                    Mã danh mục *
+                    Mã danh mục (tự sinh GUID)
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={editingCat.code}
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="w-full cursor-default rounded-xl border border-[#F0CFA0] bg-[#FFF4DE]/60 px-3 py-2 font-mono text-xs text-[#5C4750] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold">
+                    Tên danh mục *
                   </label>
                   <input
                     type="text"
                     required
-                    value={catForm.code}
+                    value={catForm.name}
                     onChange={(e) =>
-                      setCatForm({ ...catForm, code: e.target.value })
+                      setCatForm({ ...catForm, name: e.target.value })
                     }
-                    placeholder="CAT-01"
+                    placeholder="Ô gấp gọn"
                     className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
                   />
                 </div>
@@ -840,37 +835,6 @@ export function AdminGoodsPage() {
                     <option value="INACTIVE">INACTIVE</option>
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold">
-                  Tên danh mục *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={catForm.name}
-                  onChange={(e) =>
-                    setCatForm({ ...catForm, name: e.target.value })
-                  }
-                  placeholder="Ô gấp gọn"
-                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold">
-                  Slug (bỏ trống sẽ tự tạo từ tên)
-                </label>
-                <input
-                  type="text"
-                  value={catForm.slug}
-                  onChange={(e) =>
-                    setCatForm({ ...catForm, slug: e.target.value })
-                  }
-                  placeholder="o-gap-gon"
-                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                />
               </div>
 
               <div>
@@ -931,7 +895,22 @@ export function AdminGoodsPage() {
             </div>
 
             <form onSubmit={handleSaveProduct} className="mt-4 space-y-4">
-              <div className="grid gap-3 sm:grid-cols-3">
+              {editingProd && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">
+                    Mã SKU (tự sinh GUID)
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={editingProd.skuCode}
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="w-full cursor-default rounded-xl border border-[#F0CFA0] bg-[#FFF4DE]/60 px-3 py-2 font-mono text-xs text-[#5C4750] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold">
                     Danh mục *
@@ -954,22 +933,6 @@ export function AdminGoodsPage() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold">
-                    Mã SKU *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.skuCode}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, skuCode: e.target.value })
-                    }
-                    placeholder="KASA-001"
-                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">
                     Trạng thái
                   </label>
                   <select
@@ -988,34 +951,19 @@ export function AdminGoodsPage() {
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">
-                    Tên sản phẩm *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.name}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, name: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">
-                    Slug (bỏ trống tự tạo từ tên)
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.slug}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, slug: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                  />
-                </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Tên sản phẩm *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={prodForm.name}
+                  onChange={(e) =>
+                    setProdForm({ ...prodForm, name: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
+                />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">

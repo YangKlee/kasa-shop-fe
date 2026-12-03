@@ -20,9 +20,7 @@ export async function getDashboardSummary(): Promise<AdminDashboardSummary> {
 }
 
 export interface CategoryPayload {
-  code: string;
   name: string;
-  slug?: string;
   description: string;
   status: CatalogStatus;
 }
@@ -35,9 +33,7 @@ export interface ProductImageInput {
 
 export interface ProductPayload {
   categoryId: string;
-  skuCode: string;
   name: string;
-  slug?: string;
   price: number;
   stock: number;
   description: string;
