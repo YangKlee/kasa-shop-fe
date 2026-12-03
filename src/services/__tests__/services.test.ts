@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CartView, ProductWithCategory } from '../../types';
 import {
   API_ORIGIN,
+  CANOPY_MATERIAL_OPTIONS,
   formatVND,
+  FRAME_MATERIAL_OPTIONS,
+  getCanopyMaterialLabel,
+  getFrameMaterialLabel,
   getProductColorMeta,
   getProductThumbnail,
   NO_IMAGE_PLACEHOLDER,
@@ -388,6 +392,9 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
       skuCode: '6BA7B810-9DAD-41D1-80B4-00C04FD430C8',
       name: 'Ô Hoa Anh Đào',
       slug: 'o-hoa-anh-dao',
+      colors: ['PINK', 'WHITE'],
+      canopyMaterial: 'PONGEE_UV',
+      frameMaterial: 'CARBON_FIBER',
     });
 
     const updatedProd = {
@@ -444,9 +451,9 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
       price: 250_000,
       stock: 4,
       description: 'Ô thử nghiệm',
-      colors: ['PINK'],
-      canopyMaterial: 'PONGEE',
-      frameMaterial: 'ALUMINUM_ALLOY',
+      colors: ['PINK', 'WHITE'],
+      canopyMaterial: 'PONGEE_UV',
+      frameMaterial: 'CARBON_FIBER',
       dimensions: '98cm',
       weightGrams: 300,
       status: 'ACTIVE',
@@ -454,6 +461,11 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     });
     expect(createdProduct.skuCode).toBe('6BA7B810-9DAD-41D1-80B4-00C04FD430C8');
     expect(createdProduct.slug).toBe('o-hoa-anh-dao');
+
+    const sentCreateProductBody = JSON.parse(String(fetchMock.mock.calls[2][1]?.body));
+    expect(sentCreateProductBody.colors).toEqual(['PINK', 'WHITE']);
+    expect(sentCreateProductBody.canopyMaterial).toBe('PONGEE_UV');
+    expect(sentCreateProductBody.frameMaterial).toBe('CARBON_FIBER');
 
     const patchedProduct = await adminService.updateProduct('prod-guid-1', {
       price: 320_000,
@@ -482,7 +494,7 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     }
   });
 
-  it('provides 14 ProductColor options with metadata and serializes catalog color/price filters cleanly', async () => {
+  it('provides ProductColor, CanopyMaterial, and FrameMaterial metadata and serializes catalog filters cleanly', async () => {
     expect(PRODUCT_COLOR_OPTIONS).toHaveLength(14);
     expect(getProductColorMeta('PINK')).toEqual({
       label: 'Hồng',
@@ -490,8 +502,18 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     });
     expect(getProductColorMeta(undefined).label).toBe('Chưa rõ');
 
+    expect(CANOPY_MATERIAL_OPTIONS).toHaveLength(8);
+    expect(getCanopyMaterialLabel('PONGEE_UV')).toBe(
+      'Vải Pongee phủ chống UV (UPF 50+)',
+    );
+    expect(getCanopyMaterialLabel(undefined)).toBe('Chưa rõ');
+
+    expect(FRAME_MATERIAL_OPTIONS).toHaveLength(8);
+    expect(getFrameMaterialLabel('CARBON_FIBER')).toBe('Sợi Carbon');
+    expect(getFrameMaterialLabel(undefined)).toBe('Chưa rõ');
+
     const mockResult = {
-      items: [makeMockProduct({ colors: ['PINK'] })],
+      items: [makeMockProduct({ colors: ['BLACK', 'PINK'] })],
       pagination: { page: 1, limit: 12, totalItems: 1, totalPages: 1 },
       priceRange: { min: 0, max: 1_200_000 },
     };
@@ -507,6 +529,8 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     const res = await catalogService.queryProducts({
       categorySlug: 'o-gap-gon',
       colors: ['BLACK', 'PINK'],
+      canopyMaterials: ['PONGEE_UV', 'VINYL_BLACK'],
+      frameMaterials: ['CARBON_FIBER', 'WOOD'],
       minPrice: 100_000,
       maxPrice: 500_000,
       sort: 'price_asc',
@@ -520,6 +544,12 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     expect(requestedUrl.pathname).toMatch(/\/products$/);
     expect(requestedUrl.searchParams.get('category')).toBe('o-gap-gon');
     expect(requestedUrl.searchParams.get('colors')).toBe('BLACK,PINK');
+    expect(requestedUrl.searchParams.get('canopyMaterials')).toBe(
+      'PONGEE_UV,VINYL_BLACK',
+    );
+    expect(requestedUrl.searchParams.get('frameMaterials')).toBe(
+      'CARBON_FIBER,WOOD',
+    );
     expect(requestedUrl.searchParams.get('minPrice')).toBe('100000');
     expect(requestedUrl.searchParams.get('maxPrice')).toBe('500000');
     expect(requestedUrl.searchParams.get('sort')).toBe('price_asc');
