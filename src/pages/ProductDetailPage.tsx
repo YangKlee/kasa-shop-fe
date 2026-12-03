@@ -13,6 +13,8 @@ import { getProductBySlug } from '../services/catalogService';
 import type { ProductWithCategory } from '../types';
 import {
   formatVND,
+  getCanopyMaterialLabel,
+  getFrameMaterialLabel,
   getProductColorMeta,
   getProductThumbnail,
   handleProductImageError,
@@ -99,7 +101,8 @@ export function ProductDetailPage() {
   }
 
   const outOfStock = product.stock <= 0;
-  const colorMeta = getProductColorMeta(product.color);
+  const productColors =
+    product.colors.length > 0 ? product.colors : (['BLACK'] as const);
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6">
@@ -193,16 +196,38 @@ export function ProductDetailPage() {
             <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-[#2D1E24]">
               Thông số sản phẩm
             </h2>
-            <dl className="grid grid-cols-1 gap-y-2 text-sm sm:grid-cols-2 sm:gap-x-4">
-              <div>
+            <dl className="grid grid-cols-1 gap-y-2.5 text-sm sm:grid-cols-2 sm:gap-x-4">
+              <div className="sm:col-span-2">
                 <dt className="text-xs text-[#5C4750]">Màu sắc</dt>
-                <dd className="mt-0.5 flex items-center gap-2 font-medium">
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-[#2D1E24]/25"
-                    style={{ background: colorMeta.swatchBackground }}
-                  />
-                  <span>{colorMeta.label}</span>
+                <dd className="mt-1 flex flex-wrap gap-1.5">
+                  {productColors.map((c) => {
+                    const meta = getProductColorMeta(c);
+                    return (
+                      <span
+                        key={c}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#F0CFA0] bg-[#FFFDF8] px-2.5 py-0.5 text-xs font-medium text-[#2D1E24]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="inline-block h-3 w-3 shrink-0 rounded-full border border-[#2D1E24]/25"
+                          style={{ background: meta.swatchBackground }}
+                        />
+                        <span>{meta.label}</span>
+                      </span>
+                    );
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#5C4750]">Chất liệu tán</dt>
+                <dd className="font-medium">
+                  {getCanopyMaterialLabel(product.canopyMaterial)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#5C4750]">Chất liệu khung</dt>
+                <dd className="font-medium">
+                  {getFrameMaterialLabel(product.frameMaterial)}
                 </dd>
               </div>
               <div>
@@ -210,14 +235,6 @@ export function ProductDetailPage() {
                 <dd className="font-medium">{product.weightGrams}g</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#5C4750]">Chất liệu tán</dt>
-                <dd className="font-medium">{product.canopyMaterial}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#5C4750]">Chất liệu khung</dt>
-                <dd className="font-medium">{product.frameMaterial}</dd>
-              </div>
-              <div className="sm:col-span-2">
                 <dt className="text-xs text-[#5C4750]">Kích thước</dt>
                 <dd className="font-medium">{product.dimensions}</dd>
               </div>

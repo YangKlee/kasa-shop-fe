@@ -3,7 +3,9 @@ import type {
   AdminDashboardSummary,
   AdminOrder,
   AdminUser,
+  CanopyMaterial,
   CatalogStatus,
+  FrameMaterial,
   OrderStatus,
   Pagination,
   PaymentMethod,
@@ -38,9 +40,9 @@ export interface ProductPayload {
   price: number;
   stock: number;
   description: string;
-  color: ProductColor;
-  canopyMaterial: string;
-  frameMaterial: string;
+  colors: ProductColor[];
+  canopyMaterial: CanopyMaterial;
+  frameMaterial: FrameMaterial;
   dimensions: string;
   weightGrams: number;
   status: CatalogStatus;

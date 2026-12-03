@@ -33,9 +33,9 @@ function makeMockProduct(
     price: 250_000,
     stock: 4,
     description: 'Ô thử nghiệm',
-    color: 'PINK',
-    canopyMaterial: 'Pongee 210T',
-    frameMaterial: 'Nhôm',
+    colors: ['PINK'],
+    canopyMaterial: 'PONGEE',
+    frameMaterial: 'ALUMINUM_ALLOY',
     dimensions: '98cm',
     weightGrams: 300,
     status: 'ACTIVE',
@@ -444,9 +444,9 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
       price: 250_000,
       stock: 4,
       description: 'Ô thử nghiệm',
-      color: 'PINK',
-      canopyMaterial: 'Pongee 210T',
-      frameMaterial: 'Nhôm',
+      colors: ['PINK'],
+      canopyMaterial: 'PONGEE',
+      frameMaterial: 'ALUMINUM_ALLOY',
       dimensions: '98cm',
       weightGrams: 300,
       status: 'ACTIVE',
@@ -491,7 +491,7 @@ describe('Kasa Shop Frontend Services & Utilities (No Mock Data)', () => {
     expect(getProductColorMeta(undefined).label).toBe('Chưa rõ');
 
     const mockResult = {
-      items: [makeMockProduct({ color: 'PINK' })],
+      items: [makeMockProduct({ colors: ['PINK'] })],
       pagination: { page: 1, limit: 12, totalItems: 1, totalPages: 1 },
       priceRange: { min: 0, max: 1_200_000 },
     };

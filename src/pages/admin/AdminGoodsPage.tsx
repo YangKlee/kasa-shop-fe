@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   ImagePlus,
   Link as LinkIcon,
   Pencil,
@@ -18,13 +19,19 @@ import { useToast } from '../../context/ToastContext';
 import * as adminService from '../../services/adminService';
 import type {
   AdminCategory,
+  CanopyMaterial,
   CatalogStatus,
+  FrameMaterial,
   Pagination,
   ProductColor,
   ProductWithCategory,
 } from '../../types';
 import {
+  CANOPY_MATERIAL_OPTIONS,
   formatVND,
+  FRAME_MATERIAL_OPTIONS,
+  getCanopyMaterialLabel,
+  getFrameMaterialLabel,
   getProductColorMeta,
   getProductThumbnail,
   handleProductImageError,
@@ -46,9 +53,9 @@ interface ProductFormState {
   price: string;
   stock: string;
   description: string;
-  color: ProductColor;
-  canopyMaterial: string;
-  frameMaterial: string;
+  colors: ProductColor[];
+  canopyMaterial: CanopyMaterial;
+  frameMaterial: FrameMaterial;
   dimensions: string;
   weightGrams: string;
   status: CatalogStatus;
@@ -67,9 +74,9 @@ const EMPTY_PROD_FORM: ProductFormState = {
   price: '',
   stock: '0',
   description: '',
-  color: 'BLACK',
-  canopyMaterial: '',
-  frameMaterial: '',
+  colors: ['BLACK'],
+  canopyMaterial: 'PONGEE',
+  frameMaterial: 'ALUMINUM_ALLOY',
   dimensions: '',
   weightGrams: '',
   status: 'ACTIVE',
@@ -243,7 +250,7 @@ export function AdminGoodsPage() {
       price: String(prod.price),
       stock: String(prod.stock),
       description: prod.description,
-      color: prod.color,
+      colors: prod.colors.length > 0 ? [...prod.colors] : ['BLACK'],
       canopyMaterial: prod.canopyMaterial,
       frameMaterial: prod.frameMaterial,
       dimensions: prod.dimensions,
@@ -257,6 +264,15 @@ export function AdminGoodsPage() {
     });
     setImageUrlInput('');
     setProdModalOpen(true);
+  };
+
+  const toggleProdColor = (color: ProductColor) => {
+    setProdForm((prev) => ({
+      ...prev,
+      colors: prev.colors.includes(color)
+        ? prev.colors.filter((c) => c !== color)
+        : [...prev.colors, color],
+    }));
   };
 
   const handleUploadImageFile = async (
@@ -354,6 +370,10 @@ export function AdminGoodsPage() {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (prodForm.colors.length === 0) {
+      showToast('Vui lòng chọn ít nhất 1 màu sắc.', 'error');
+      return;
+    }
     setProdSaving(true);
     try {
       const payload: adminService.ProductPayload = {
@@ -362,9 +382,9 @@ export function AdminGoodsPage() {
         price: Number(prodForm.price),
         stock: Number(prodForm.stock),
         description: prodForm.description.trim(),
-        color: prodForm.color,
-        canopyMaterial: prodForm.canopyMaterial.trim(),
-        frameMaterial: prodForm.frameMaterial.trim(),
+        colors: prodForm.colors,
+        canopyMaterial: prodForm.canopyMaterial,
+        frameMaterial: prodForm.frameMaterial,
         dimensions: prodForm.dimensions.trim(),
         weightGrams: Number(prodForm.weightGrams),
         status: prodForm.status,
@@ -569,19 +589,31 @@ export function AdminGoodsPage() {
                                 SKU: <span className="font-mono break-all">{p.skuCode}</span>
                               </span>
                               <span>•</span>
-                              <span className="inline-flex items-center gap-1">
-                                <span
-                                  className="inline-block h-2.5 w-2.5 rounded-full border border-[#2D1E24]/25"
-                                  style={{
-                                    background: getProductColorMeta(p.color)
-                                      .swatchBackground,
-                                  }}
-                                />
-                                {getProductColorMeta(p.color).label}
+                              <span className="inline-flex flex-wrap items-center gap-1">
+                                {(p.colors.length > 0 ? p.colors : ['BLACK']).map((c) => {
+                                  const meta = getProductColorMeta(c);
+                                  return (
+                                    <span
+                                      key={c}
+                                      title={meta.label}
+                                      className="inline-block h-2.5 w-2.5 rounded-full border border-[#2D1E24]/25"
+                                      style={{ background: meta.swatchBackground }}
+                                    />
+                                  );
+                                })}
+                                <span>
+                                  {(p.colors.length > 0 ? p.colors : ['BLACK'])
+                                    .map((c) => getProductColorMeta(c).label)
+                                    .join(', ')}
+                                </span>
                               </span>
                               <span>•</span>
                               <span>{p.images.length} ảnh</span>
                             </div>
+                            <p className="mt-0.5 text-[11px] text-[#5C4750]">
+                              Tán: {getCanopyMaterialLabel(p.canopyMaterial)} • Khung:{' '}
+                              {getFrameMaterialLabel(p.frameMaterial)}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -1034,41 +1066,101 @@ export function AdminGoodsPage() {
                 </div>
               </div>
 
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="block text-xs font-semibold">
+                    Màu sắc phối trên sản phẩm *
+                  </label>
+                  <span
+                    className={`text-xs font-semibold ${
+                      prodForm.colors.length === 0
+                        ? 'text-rose-700'
+                        : 'text-[#B84A69]'
+                    }`}
+                  >
+                    {prodForm.colors.length === 0
+                      ? 'Vui lòng chọn ít nhất 1 màu'
+                      : `Đã chọn ${prodForm.colors.length} màu`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2 rounded-2xl border border-[#F0CFA0] bg-[#FFF4DE]/60 p-3">
+                  {PRODUCT_COLOR_OPTIONS.map((opt) => {
+                    const selected = prodForm.colors.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => toggleProdColor(opt.value)}
+                        aria-pressed={selected}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          selected
+                            ? 'border-[#B84A69] bg-[#FFCED8] font-semibold text-[#2D1E24]'
+                            : 'border-[#F0CFA0] bg-[#FFFDF8] text-[#5C4750] hover:bg-[#FFDDDD]'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-[#2D1E24]/25"
+                          style={{ background: opt.swatchBackground }}
+                        />
+                        <span>{opt.label}</span>
+                        {selected && (
+                          <Check className="h-3.5 w-3.5 text-[#B84A69]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold">
-                    Màu sắc *
+                    Chất liệu tán *
                   </label>
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="h-7 w-7 shrink-0 rounded-full border border-[#2D1E24]/25 shadow-2xs"
-                      style={{
-                        background: getProductColorMeta(prodForm.color)
-                          .swatchBackground,
-                      }}
-                    />
-                    <select
-                      required
-                      aria-label="Màu sắc"
-                      value={prodForm.color}
-                      onChange={(e) =>
-                        setProdForm({
-                          ...prodForm,
-                          color: e.target.value as ProductColor,
-                        })
-                      }
-                      className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                    >
-                      {PRODUCT_COLOR_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <select
+                    required
+                    aria-label="Chất liệu tán"
+                    value={prodForm.canopyMaterial}
+                    onChange={(e) =>
+                      setProdForm({
+                        ...prodForm,
+                        canopyMaterial: e.target.value as CanopyMaterial,
+                      })
+                    }
+                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
+                  >
+                    {CANOPY_MATERIAL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
+                  <label className="mb-1 block text-xs font-semibold">
+                    Chất liệu khung *
+                  </label>
+                  <select
+                    required
+                    aria-label="Chất liệu khung"
+                    value={prodForm.frameMaterial}
+                    onChange={(e) =>
+                      setProdForm({
+                        ...prodForm,
+                        frameMaterial: e.target.value as FrameMaterial,
+                      })
+                    }
+                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
+                  >
+                    {FRAME_MATERIAL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold">
                     Kích thước *
                   </label>
@@ -1080,40 +1172,6 @@ export function AdminGoodsPage() {
                       setProdForm({ ...prodForm, dimensions: e.target.value })
                     }
                     placeholder="Mở 98cm, gấp 28cm"
-                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">
-                    Chất liệu tán *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.canopyMaterial}
-                    onChange={(e) =>
-                      setProdForm({
-                        ...prodForm,
-                        canopyMaterial: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">
-                    Chất liệu khung *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.frameMaterial}
-                    onChange={(e) =>
-                      setProdForm({
-                        ...prodForm,
-                        frameMaterial: e.target.value,
-                      })
-                    }
                     className="w-full rounded-xl border border-[#F0CFA0] bg-[#FFF4DE] px-3 py-2 text-sm focus:outline-none"
                   />
                 </div>

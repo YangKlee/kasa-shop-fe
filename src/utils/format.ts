@@ -1,4 +1,6 @@
 import type {
+  CanopyMaterial,
+  FrameMaterial,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -105,6 +107,58 @@ export function getProductColorMeta(color?: string | null): ProductColorMeta {
     swatchBackground: '#E5E7EB',
     isLight: true,
   };
+}
+
+export const CANOPY_MATERIAL_META: Record<CanopyMaterial, string> = {
+  PONGEE: 'Vải Pongee chống thấm',
+  PONGEE_UV: 'Vải Pongee phủ chống UV (UPF 50+)',
+  POLYESTER: 'Vải Polyester',
+  NYLON: 'Vải Nylon',
+  VINYL_BLACK: 'Vải phủ Vinyl đen cản nắng',
+  PVC_TRANSPARENT: 'Nhựa PVC / POE trong suốt',
+  OILED_PAPER: 'Giấy dầu truyền thống (Wagasa)',
+  SILK_LACE: 'Lụa / Ren nghệ thuật',
+};
+
+export const CANOPY_MATERIAL_OPTIONS: Array<{
+  value: CanopyMaterial;
+  label: string;
+}> = (Object.keys(CANOPY_MATERIAL_META) as CanopyMaterial[]).map((value) => ({
+  value,
+  label: CANOPY_MATERIAL_META[value],
+}));
+
+export function getCanopyMaterialLabel(material?: string | null): string {
+  if (material && material in CANOPY_MATERIAL_META) {
+    return CANOPY_MATERIAL_META[material as CanopyMaterial];
+  }
+  return material || 'Chưa rõ';
+}
+
+export const FRAME_MATERIAL_META: Record<FrameMaterial, string> = {
+  ALUMINUM_ALLOY: 'Hợp kim nhôm',
+  CARBON_FIBER: 'Sợi Carbon',
+  FIBERGLASS: 'Sợi thủy tinh chống gió',
+  STAINLESS_STEEL: 'Thép không gỉ',
+  IRON_STEEL: 'Thép sơn tĩnh điện',
+  WOOD: 'Gỗ tự nhiên',
+  BAMBOO: 'Tre truyền thống (Wagasa)',
+  MIXED_COMPOSITE: 'Hợp kim kết hợp gỗ / sợi thủy tinh',
+};
+
+export const FRAME_MATERIAL_OPTIONS: Array<{
+  value: FrameMaterial;
+  label: string;
+}> = (Object.keys(FRAME_MATERIAL_META) as FrameMaterial[]).map((value) => ({
+  value,
+  label: FRAME_MATERIAL_META[value],
+}));
+
+export function getFrameMaterialLabel(material?: string | null): string {
+  if (material && material in FRAME_MATERIAL_META) {
+    return FRAME_MATERIAL_META[material as FrameMaterial];
+  }
+  return material || 'Chưa rõ';
 }
 
 export const ORDER_STATUS_META: Record<
